@@ -80,6 +80,7 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
         <button data-s="maybe">Talvez</button>
         <button data-s="no">Não vou</button>
       </div>
+      <button class="paybtn" id="payBtn" type="button">Pagar</button>
       <div class="mine" id="mine"></div>
       <details class="nj"><summary>Não estás na lista?</summary>
         <form class="join" id="fJoin"><input id="jName" placeholder="O teu nome" maxlength="40" autocomplete="name"><button>Vou</button></form>
@@ -161,6 +162,18 @@ td .mini{margin:0}
 .due{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap;border:1px solid var(--line)}.due.neg{border-color:currentColor}.due.pos{border-color:currentColor}
 .pay{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px/1 Barlow,sans-serif;flex:none;border:2px solid var(--acc);color:var(--acc);background:transparent;padding:0;min-height:0;vertical-align:middle;margin-right:2px}
 .pay.ok{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.pay.wait{border-style:dashed;background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.paybtn{width:100%;margin-top:10px;min-height:48px;border:0;border-radius:10px;background:#fff;color:var(--pitch);font-size:17px;font-weight:700}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--acc);color:#1a0d00;font-size:12px}
+.paysheet{max-width:600px}.paysheet label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}.prow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.prow .x{min-height:36px;padding:0 10px}
+.ptotal{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:10px;font-family:"Barlow Condensed";font-size:30px;font-weight:700}
+.meth{display:grid;gap:8px}.mcard{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mcard strong{flex:1 1 100%}.mcard .btn-wa,.mcard button{min-height:40px}
+.pnote{margin:0;font-size:14px;color:var(--mut)}.pwarn{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:600}
+.pacts{display:flex;flex-wrap:wrap;gap:8px}.pacts select{width:auto;flex:1;min-width:150px}
+.claim{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.claim:last-child{border:0}
 button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
 .quick{background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:16px;margin-top:16px;display:grid;gap:10px}
 .quick .row label{font-weight:600;display:grid;gap:4px;min-width:150px;flex:1}
@@ -178,7 +191,7 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="jogos" aria-selected="true">Jogos</button>
     <button role="tab" data-t="jogadores" aria-selected="false">Jogadores</button>
-    <button role="tab" data-t="pagamentos" aria-selected="false">Pagamentos</button>
+    <button role="tab" data-t="pagamentos" aria-selected="false">Pagamentos<span class="cnt" id="claimCnt" hidden></span></button>
     <button role="tab" data-t="saldos" aria-selected="false">Saldos</button>
     <button role="tab" data-t="definicoes" aria-selected="false">Definições</button>
   </div>
@@ -216,6 +229,7 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
   </div>
 
   <div data-p="pagamentos" hidden>
+    <div id="claimsBox"></div>
     <form class="form" id="fPay">
       <label>Jogador<select id="payP" required></select></label>
       <label>Valor (€)<input type="number" id="payA" step="0.01" inputmode="decimal" required></label>
@@ -246,6 +260,11 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
       <label>Máx. jogadores (1 hora)<input type="number" id="cMax1" min="0"></label>
       <label>Mín. jogadores (2 horas)<input type="number" id="cMin2" min="0"></label>
       <label>Máx. jogadores (2 horas)<input type="number" id="cMax2" min="0"></label>
+      <label>MB Way (número)<input id="cMbway" maxlength="20" inputmode="tel" placeholder="9xx xxx xxx"></label>
+      <label>Revolut (utilizador ou link)<input id="cRevolut" maxlength="120" placeholder="revolut.me/…"></label>
+      <label>PayPal (utilizador ou link)<input id="cPaypal" maxlength="120" placeholder="paypal.me/…"></label>
+      <label>IBAN (transferência)<input id="cIban" maxlength="42" placeholder="PT50 …" autocapitalize="characters"></label>
+      <label>Titular da conta<input id="cIbanName" maxlength="60"></label>
       <label style="grid-column:1/-1">Regras do grupo (aparecem no botão "Regras")<textarea id="cRules" rows="7" maxlength="3000" placeholder="Ex.: Chegar 10 minutos antes.&#10;Desistências até sábado às 20h, senão paga na mesma.&#10;Pagamento por MB Way até ao dia do jogo." style="font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical"></textarea></label>
       <label style="grid-column:1/-1">Link desta página (para o WhatsApp)<input id="cLink" placeholder="https://claude.ai/…"></label>
       <button>Guardar</button>
@@ -264,6 +283,7 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
 </footer>
 
 <div class="modal" id="rulesModal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rulesT"><h2 id="rulesT">Regras</h2><div id="rulesBody"></div><p class="rulesNote">Ao confirmares presença, estás a aceitar estas regras.</p><button class="pri" id="rulesX" type="button">Fechar</button></div></div>
+<div class="modal" id="payModal" hidden><div class="sheet paysheet" role="dialog" aria-modal="true" aria-labelledby="payT"><h2 id="payT">Pagamento</h2><div id="payBody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -298,7 +318,7 @@ function call(fn,...args){
 }
 function apply(d){
   if(!d)return;
-  S.cfg=d.cfg||{};S.players=d.players||[];S.games=d.games||[];S.rsvp=d.rsvp||[];S.pays=d.pays||[];S.bal=d.bal||{};S.myBal=d.myBal??null;
+  S.cfg=d.cfg||{};S.players=d.players||[];S.games=d.games||[];S.rsvp=d.rsvp||[];S.pays=d.pays||[];S.bal=d.bal||{};S.claims=d.claims||[];S.myBal=d.myBal??null;
   if(S.owner&&!d.admin){S.pin='';ls('fut.pin',null);msg('Código do organizador inválido.')}
   S.owner=!!d.admin;fillCfgForms();render();
 }
@@ -343,8 +363,12 @@ $('#rsBtns').addEventListener('click',e=>{
   const g=curGame();if(!g){msg('Ainda não há jogo marcado.');return}
   if(g.status==='closed'){msg('Este jogo já está fechado.');return}
   if(!S.me){msg('Escolhe primeiro o teu nome.');$('#me').focus();return}
-  setStatus(g,S.me,b.dataset.s,S.me.startsWith('g-')?(ls('fut.guestname')||'Convidado'):'');
+  const st=b.dataset.s,me=S.me;
+  Promise.resolve(setStatus(g,me,st,me.startsWith('g-')?(ls('fut.guestname')||'Convidado'):'')).then(ok=>{
+    if(ok&&st==='yes'&&!me.startsWith('g-'))openPay({ctx:'rsvp',payer:me,ids:[me]});
+  });
 });
+$('#payBtn').addEventListener('click',()=>{const me=S.me&&!S.me.startsWith('g-')?S.me:'';openPay({ctx:'general',payer:me,ids:me?[me]:[]})});
 $('#me').addEventListener('change',e=>{S.me=e.target.value;ls('fut.me',S.me||null);render();load()});
 $('#fJoin').addEventListener('submit',async e=>{
   e.preventDefault();const name=$('#jName').value.trim();if(!name)return;
@@ -378,8 +402,8 @@ let BAL={};
 function li(r,i){const isG=!r.playerId;const key=isG?String(r.id).split('__')[1]:r.playerId;
   const g=curGame();let due='',pay='<span class="slot"></span>';
   if(r.status==='yes'&&!isG&&r.paid!==undefined){
-    const t=r.paid?'Pago':'Por pagar';
-    pay=S.owner?`<button class="pay${r.paid?' ok':''}" data-pay="${esc(r.playerId)}" title="${t}: registar pagamento" aria-label="${t}: registar pagamento de ${esc(rname(r))}">€</button>`:`<span class="pay${r.paid?' ok':''}" title="${t}" aria-label="${t}">€</span>`;
+    const t=r.paid?'Pago':r.pending?'A confirmar':'Por pagar',pc=r.paid?' ok':r.pending?' wait':'';
+    pay=S.owner?`<button class="pay${pc}" data-pay="${esc(r.playerId)}" title="${t}: registar pagamento" aria-label="${t}: registar pagamento de ${esc(rname(r))}">€</button>`:`<span class="pay${pc}" title="${t}" aria-label="${t}">€</span>`;
   }
   if(S.owner&&!isG&&g&&g.status!=='closed'&&r.status==='yes'&&+g.pp){const pr=proj(BAL[r.playerId]||0,g.pp);due=`<span class="due ${pr.cls}">${esc(pr.short)}</span>`}
   return `<li><span class="n">${(i??0)+1}.</span>${pay}<span class="who"><span class="nm">${esc(rname(r))}</span>${isG?'<span class="tag">novo</span>':''}${due}</span>${rowActions(key,isG,r.status)}</li>`}
@@ -448,11 +472,87 @@ function renderPublic(){
     col('Talvez',L.maybe.map(li),false,'—')+
     col('Não vão',L.no.map(li),false,'—')+
     `<button class="col rules" id="rulesBtn" type="button"><h2>Regras</h2><p>${c.rules?'Ao confirmares presença, estás a aceitar as regras do grupo.':(S.owner?'Escreve as regras em Definições.':'Ainda sem regras.')}</p><span class="more">Ver regras →</span></button>`+
-    `<p class="legend" style="grid-column:1/-1"><span><span class="pay ok">€</span> pago</span><span><span class="pay">€</span> por pagar</span>${S.owner?'<span>Carrega no € para registar um pagamento.</span>':''}</p>`;
+    `<p class="legend" style="grid-column:1/-1"><span><span class="pay ok">€</span> pago</span><span><span class="pay">€</span> por pagar</span><span><span class="pay wait">€</span> a confirmar</span>${S.owner?'<span>Carrega no € para registar um pagamento.</span>':''}</p>`;
   $('#share').hidden=false;
   $('#wa').href='https:\/\/api.whatsapp.com/send?text='+encodeURIComponent(shareText(g,L,false));
   $('#linkHint').textContent='';
 }
+
+/* ---------- pagar ---------- */
+let PAY=null;
+const confirmedRows=g=>{const L=lists(g);return L.inn.concat(L.wait).filter(r=>r.playerId)};
+function dueOf(g,payer,pid){
+  const r=S.rsvp.find(x=>x.gameId===g.id&&x.playerId===pid);
+  if(pid===payer){let b=S.owner?(BAL[pid]??0):(pid===S.me&&S.myBal!==null?S.myBal:null);
+    if(b!==null)return Math.max(0,Math.round(((+g.pp||0)-b)*100)/100)}
+  return r&&r.paid?0:Math.round((+g.pp||0)*100)/100;
+}
+function eveTxt(g){const d=pd(g.date);d.setDate(d.getDate()-1);return d.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'})}
+function revUrl(v){v=String(v||'').trim();if(!v)return'';if(/^https:[/][/]/.test(v))return v;v=v.replace(/^@/,'').replace(/^(https?:[/][/])?(www\.)?revolut\.me[/]/,'');return 'https:\/\/revolut.me/'+encodeURIComponent(v)}
+function ppUrl(v,amt){v=String(v||'').trim();if(!v)return'';v=v.replace(/^(https?:[/][/])?(www\.)?paypal\.me[/]/,'').replace(/^@/,'').split(/[/?#]/)[0];return 'https:\/\/paypal.me/'+encodeURIComponent(v)+'/'+(Math.round(amt*100)/100).toFixed(2)+'EUR'}
+function openPay(o){
+  const g=curGame();if(!g){msg('Ainda não há jogo marcado.');return}
+  if(g.status==='closed'){msg('Este jogo já está fechado.');return}
+  PAY={ctx:o.ctx,payer:o.payer||'',ids:(o.ids||[]).slice(),done:false};
+  renderPay();$('#payModal').hidden=false;
+}
+function closePay(){$('#payModal').hidden=true;PAY=null}
+function renderPay(){
+  const g=curGame(),box=$('#payBody');if(!PAY||!g){closePay();return}
+  const c=S.cfg,conf=confirmedRows(g),names=conf.map(r=>({id:r.playerId,name:rname(r)}));
+  const opt=(sel,excl)=>names.filter(n=>n.id===sel||!excl.includes(n.id)).map(n=>`<option value="${esc(n.id)}"${n.id===sel?' selected':''}>${esc(n.name)}</option>`).join('');
+  if(PAY.done){box.innerHTML=`<p class="pwarn">${esc(PAY.done)}</p><div class="pacts"><button class="pri" type="button" data-p="close">Fechar</button></div>`;return}
+  if(!names.length){box.innerHTML=`<p>Ainda não há jogadores confirmados neste jogo. Marca primeiro que vais.</p><div class="pacts"><button type="button" data-p="close">Fechar</button></div>`;return}
+  if(PAY.payer&&!names.some(n=>n.id===PAY.payer))PAY.payer='';
+  PAY.ids=PAY.ids.filter(id=>names.some(n=>n.id===id));
+  if(PAY.payer&&!PAY.ids.length)PAY.ids=[PAY.payer];
+  const items=PAY.ids.map(id=>({id,amt:dueOf(g,PAY.payer,id)}));
+  const total=Math.round(items.reduce((s,x)=>s+x.amt,0)*100)/100;
+  const ms=[];if(c.mbway)ms.push('MB Way');if(c.revolut)ms.push('Revolut');if(c.paypal)ms.push('PayPal');if(c.iban)ms.push('Transferência');
+  const pending=PAY.ids.some(id=>{const r=S.rsvp.find(x=>x.gameId===g.id&&x.playerId===id);return r&&r.pending});
+  let h='';
+  if(PAY.ctx==='rsvp')h+=`<p class="pnote">Estás confirmado para ${esc(fdate(g.date))}${g.time?' às '+esc(g.time):''}. Podes pagar já ou mais tarde.</p>`;
+  h+=`<label class="f">Quem está a pagar?<select id="pyPayer"><option value="">Escolhe o teu nome</option>${opt(PAY.payer,[])}</select></label>`;
+  if(PAY.payer){
+    h+=`<div><p class="pnote" style="margin-bottom:6px">A pagar por:</p>`+items.map((x,i)=>`<div class="prow"><select data-row="${i}" aria-label="Jogador">${opt(x.id,PAY.ids)}</select><b>${x.amt?esc(eur(x.amt)):'já pago'}</b>${PAY.ids.length>1?`<button class="x" type="button" data-rm="${i}" aria-label="Remover">×</button>`:'<span></span>'}</div>`).join('')+`</div>`;
+    if(PAY.ids.length<names.length)h+=`<div><button type="button" data-p="add">+ Adicionar outro jogador</button></div>`;
+    h+=`<div class="ptotal"><span>Total</span><span>${esc(eur(total))}</span></div>`;
+    if(pending)h+=`<p class="pwarn">Já há um pagamento a confirmar para ${PAY.ids.length>1?'um destes jogadores':'este jogador'}.</p>`;
+    if(total>0){
+      if(+g.total)h+=`<p class="pnote">O valor por jogador pode baixar se vierem mais; a diferença fica como crédito para o próximo jogo.</p>`;
+      if(!ms.length)h+=`<p class="pwarn">O organizador ainda não indicou formas de pagamento.</p>`;
+      else{
+        h+='<div class="meth">';
+        if(c.mbway)h+=`<div class="mcard"><strong>MB Way · ${esc(c.mbway)}</strong><button type="button" data-copy="${esc(c.mbway.replace(/\s/g,''))}">Copiar número</button><button type="button" data-copy="${esc((Math.round(total*100)/100).toFixed(2).replace('.',','))}">Copiar valor</button></div>`;
+        if(c.revolut){const u=revUrl(c.revolut);h+=`<div class="mcard"><strong>Revolut</strong><a class="btn-wa" href="${esc(u)}" target="_blank" rel="noopener">Pagar com Revolut</a><button type="button" data-copy="${esc((Math.round(total*100)/100).toFixed(2).replace('.',','))}">Copiar valor</button><span class="pnote" style="flex:1 1 100%">Escreve o valor ${esc(eur(total))} no Revolut.</span></div>`}
+        if(c.paypal){const u=ppUrl(c.paypal,total);h+=`<div class="mcard"><strong>PayPal</strong><a class="btn-wa" href="${esc(u)}" target="_blank" rel="noopener">Pagar ${esc(eur(total))} com PayPal</a></div>`}
+        if(c.iban)h+=`<div class="mcard"><strong>Transferência bancária</strong><span style="flex:1 1 100%;font-variant-numeric:tabular-nums;word-break:break-all">IBAN ${esc(c.iban)}${c.ibanName?' · '+esc(c.ibanName):''}</span><button type="button" data-copy="${esc(c.iban.replace(/\s/g,''))}">Copiar IBAN</button><button type="button" data-copy="${esc((Math.round(total*100)/100).toFixed(2).replace('.',','))}">Copiar valor</button><span class="pnote" style="flex:1 1 100%">Na descrição, escreve o teu nome. Uma transferência normal pode demorar 1 dia útil a chegar.</span></div>`;
+        h+='</div>';
+        h+=`<div class="pacts"><select id="pyMethod" aria-label="Como pagaste">${ms.map(m=>`<option>${m}</option>`).join('')}</select><button class="pri" type="button" data-p="paid">Já paguei</button></div>`;
+      }
+      h+=`<div class="pacts"><button type="button" data-p="later">Pagar mais tarde</button></div>`;
+    }else h+=`<p class="pwarn">Não há nada a pagar: já está pago ou o crédito cobre o jogo.</p><div class="pacts"><button type="button" data-p="close">Fechar</button></div>`;
+  }else h+=`<div class="pacts"><button type="button" data-p="close">Fechar</button></div>`;
+  box.innerHTML=h;
+}
+$('#payBody').addEventListener('change',e=>{
+  if(!PAY)return;
+  if(e.target.id==='pyPayer'){PAY.payer=e.target.value;PAY.ids=PAY.payer?[PAY.payer]:[];renderPay();return}
+  const i=e.target.dataset.row;if(i!==undefined){PAY.ids[+i]=e.target.value;renderPay()}
+});
+$('#payBody').addEventListener('click',async e=>{
+  if(!PAY)return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.copy!==undefined){copy(b.dataset.copy);return}
+  if(b.dataset.rm!==undefined){PAY.ids.splice(+b.dataset.rm,1);renderPay();return}
+  const a=b.dataset.p,g=curGame();
+  if(a==='close'){closePay();return}
+  if(a==='add'){const n=confirmedRows(g).map(r=>r.playerId).find(id=>!PAY.ids.includes(id));if(n){PAY.ids.push(n);renderPay()}return}
+  if(a==='later'){PAY.done=`Combinado. Lembra-te: o pagamento deve ser feito até ao final de ${eveTxt(g)}, véspera do jogo.`;renderPay();return}
+  if(a==='paid'){const m=$('#pyMethod')?.value||'';
+    if(await act('addClaim',[g.id,PAY.payer,PAY.ids,m,S.pin,S.me])){if(PAY){PAY.done='Obrigado! O organizador vai confirmar o pagamento e o teu colete fica verde.';renderPay()}}}
+});
+$('#payModal').addEventListener('click',e=>{if(e.target.id==='payModal')closePay()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#payModal').hidden)closePay()});
 
 /* ---------- regras ---------- */
 function openRules(){const r=(S.cfg.rules||'').trim();$('#rulesBody').textContent=r||(S.owner?'Ainda não há regras. Escreve-as em Definições, no painel do organizador.':'O organizador ainda não escreveu as regras.');$('#rulesModal').hidden=false;$('#rulesX').focus()}
@@ -598,7 +698,7 @@ $('#copyDebt').addEventListener('click',()=>{const d=balances().filter(o=>o.bal<
 
 $('#fCfg').addEventListener('submit',e=>{e.preventDefault();S.durInit=false;const link=$('#cLink').value.trim();
   if(link&&!/^https:[/][/]/.test(link)){msg('O link tem de começar por https:\/\/');return}
-  admin('saveConfig',{name:$('#cName').value.trim(),time:$('#cTime').value,place:$('#cPlace').value.trim(),dur:+$('#cDur').value||1,rent:+$('#cRent').value||0,min1:+$('#cMin1').value||0,max1:+$('#cMax1').value||0,min2:+$('#cMin2').value||0,max2:+$('#cMax2').value||0,rules:$('#cRules').value,link},'Definições guardadas.')});
+  admin('saveConfig',{name:$('#cName').value.trim(),time:$('#cTime').value,place:$('#cPlace').value.trim(),dur:+$('#cDur').value||1,rent:+$('#cRent').value||0,min1:+$('#cMin1').value||0,max1:+$('#cMax1').value||0,min2:+$('#cMin2').value||0,max2:+$('#cMax2').value||0,rules:$('#cRules').value,mbway:$('#cMbway').value.trim(),revolut:$('#cRevolut').value.trim(),paypal:$('#cPaypal').value.trim(),iban:$('#cIban').value.trim(),ibanName:$('#cIbanName').value.trim(),link},'Definições guardadas.')});
 
 /* importar lista com saldos */
 function parseImp(t){
@@ -637,13 +737,23 @@ $('#gDur').addEventListener('change',gameDefaults);
 function fillCfgForms(){const c=S.cfg;
   if(!S.durInit&&c&&c.name!==undefined){$('#gDur').value=String(c.dur||1);$('#gRent').value=c.rent||'';gameDefaults();S.durInit=true}
   if(document.activeElement?.closest('#fCfg'))return;
-  $('#cName').value=c.name||'';$('#cTime').value=c.time||'';$('#cPlace').value=c.place||'';$('#cDur').value=String(c.dur||1);$('#cRent').value=c.rent||'';$('#cMin1').value=c.min1||'';$('#cMax1').value=c.max1||'';$('#cMin2').value=c.min2||'';$('#cMax2').value=c.max2||'';$('#cRules').value=c.rules||'';$('#cLink').value=c.link||'';
+  $('#cName').value=c.name||'';$('#cTime').value=c.time||'';$('#cPlace').value=c.place||'';$('#cDur').value=String(c.dur||1);$('#cRent').value=c.rent||'';$('#cMin1').value=c.min1||'';$('#cMax1').value=c.max1||'';$('#cMin2').value=c.min2||'';$('#cMax2').value=c.max2||'';$('#cRules').value=c.rules||'';$('#cLink').value=c.link||'';$('#cMbway').value=c.mbway||'';$('#cRevolut').value=c.revolut||'';$('#cPaypal').value=c.paypal||'';$('#cIban').value=c.iban||'';$('#cIbanName').value=c.ibanName||'';
   if(!$('#gTime').value)$('#gTime').value=c.time||'';if(!$('#gPlace').value)$('#gPlace').value=c.place||'';
 }
 
+function renderClaims(){
+  const cl=(S.claims||[]).slice().sort((a,b)=>(a.at||0)-(b.at||0)),cnt=$('#claimCnt');
+  cnt.hidden=!cl.length;cnt.textContent=cl.length;
+  $('#claimsBox').innerHTML=cl.length?`<div class="closebox"><h3 style="font-size:24px">Pagamentos a confirmar</h3>`+cl.map(c=>{const g=S.games.find(x=>x.id===c.gameId);const tot=c.items.reduce((s,x)=>s+(+x.amount||0),0);
+    return `<div class="claim"><div><b>${esc(pname(c.payerId))}</b> · ${esc(eur(tot))} por ${esc(c.method||'—')}<div class="muted" style="font-size:14px">${c.items.map(x=>esc(pname(x.playerId))+' '+esc(eur(x.amount))).join(' · ')}${g?' · jogo '+esc(sdate(g.date)):''}</div></div><span class="mini"><button class="pri" data-cok="${esc(c.id)}">Confirmar</button><button data-cno="${esc(c.id)}">Recusar</button></span></div>`}).join('')+`</div>`:'';
+}
+$('#claimsBox').addEventListener('click',e=>{const ok=e.target.closest('button[data-cok]'),no=e.target.closest('button[data-cno]');
+  if(ok)admin('confirmClaim',{id:ok.dataset.cok},'Pagamento confirmado.');
+  if(no){if(no.dataset.c!=='1'){no.dataset.c='1';no.textContent='Recusar?';return}admin('rejectClaim',{id:no.dataset.cno},'Pedido recusado.')}});
 function renderAdmin(){
   $('#admin').hidden=!S.owner;$('#orgBtn').textContent=S.owner?'Sair do modo organizador':'Sou o organizador';$('.foot').hidden=!!window.LOCAL_API;
   if(!S.owner)return;
+  renderClaims();
   const games=[...S.games].sort((a,b)=>String(b.date+b.time).localeCompare(String(a.date+a.time)));
   const cur=curGame();
   $('#gTable').innerHTML=`<thead><tr><th>Data</th><th>Local</th><th>Estado</th><th class="num">Confirmados</th><th class="num">Cobrado</th><th>Ações</th></tr></thead><tbody>`+
