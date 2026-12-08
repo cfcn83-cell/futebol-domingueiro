@@ -1,6 +1,6 @@
 // Imagem de pré-visualização (WhatsApp, etc.) com os dados atuais do próximo jogo.
 import React from "https://esm.sh/react@18.2.0";
-import { ImageResponse } from "https://deno.land/x/og_edge/mod.ts";
+import { ImageResponse } from "https://deno.land/x/og_edge@0.0.6/mod.ts";
 
 const API = "https://mjfwyldwkgdchaufpsxq.supabase.co/functions/v1/futebol";
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
