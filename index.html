@@ -113,6 +113,9 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
 .btn-wa{background:#1f6e3c;color:#fff;border:0;display:inline-flex;align-items:center;padding:0 18px;min-height:44px;border-radius:10px;font-weight:600;text-decoration:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
 .toast.on{opacity:1}
+.wa-group{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:24px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.wa-group img{width:150px;height:auto;border-radius:10px;background:#fff;padding:6px;flex:none}
+.wa-txt{display:grid;gap:8px;justify-items:start;flex:1;min-width:220px}.wa-txt h2{font-size:28px}.wa-txt p{margin:0;max-width:46ch}
 </style>
 <main class="band"><div class="wrap">
   <div class="lists" id="lists"></div>
@@ -122,6 +125,14 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
     <button id="copyList">Copiar lista</button>
     <span class="muted" id="linkHint"></span>
   </div>
+  <section class="wa-group" aria-labelledby="waT">
+    <img src="whatsapp-qr.png" alt="Código QR para entrar no grupo de WhatsApp Futebol Domingueiro" width="150" height="147">
+    <div class="wa-txt">
+      <h2 id="waT">Grupo do WhatsApp</h2>
+      <p class="muted">Lê o código com a câmara do telemóvel ou carrega no botão para entrar no grupo.</p>
+      <a class="btn-wa" href="https://chat.whatsapp.com/Eu6svuUhdye4exYnXAX4W2?mode=gi_t" target="_blank" rel="noopener">Entrar no grupo</a>
+    </div>
+  </section>
 </div></main>
 
 <style>
@@ -375,18 +386,20 @@ function li(r,i){const isG=!r.playerId;const key=isG?String(r.id).split('__')[1]
 function col(title,items,ordered,empty,cls){
   return `<div class="col${cls?' '+cls:''}"><h2>${title}<span>${items.length}</span></h2>${items.length?`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`:`<p class="empty">${empty}</p>`}</div>`;
 }
-function shareText(g,L){
+function shareText(g,L,withList){
   const c=S.cfg,lines=[];
   lines.push(`⚽ *${c.name||'Futebol'}* — ${fdate(g.date)}${g.time?' às '+g.time:''} (${durTxt(g)})`);
   if(g.place)lines.push('📍 '+g.place);
   if(+g.total){const bs=Math.max(L.inn.length,+g.min||0,1);lines.push('💶 '+eur(g.pp)+' por jogador ('+bs+' jogadores)')}
   else if(+g.pp)lines.push('💶 '+eur(g.pp)+' por jogador');
+  if(withList){
   lines.push('',`📋 Confirmados (${L.inn.length}${L.max?'/'+L.max:''}):`);
   L.inn.forEach((r,i)=>lines.push(`${i+1}. ${rname(r)}${r.paid?' ✅':''}`));
   if(L.max&&L.inn.length<L.max)for(let i=L.inn.length;i<L.max;i++)lines.push(`${i+1}.`);
   if(L.wait.length)lines.push('','🔁 Suplentes:',...L.wait.map((r,i)=>`${i+1}. ${rname(r)}`));
   if(L.maybe.length)lines.push('','❓ Talvez: '+L.maybe.map(rname).join(', '));
   if(L.no.length)lines.push('','❌ Não vão: '+L.no.map(rname).join(', '));
+  }
   if(c.link)lines.push('','👉 Marca aqui se vais:',c.link+(/netlify\.app/.test(c.link)?(c.link.includes('?')?'&':'?')+'v='+Date.now().toString(36):''));
   return lines.join('\n');
 }
@@ -394,7 +407,7 @@ async function copy(text){
   try{await navigator.clipboard.writeText(text);msg('Copiado. Cola no grupo do WhatsApp.')}
   catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}t.remove();msg(ok?'Copiado.':'Não foi possível copiar.')}
 }
-$('#copyList').addEventListener('click',()=>{const g=curGame();if(g)copy(shareText(g,lists(g)))});
+$('#copyList').addEventListener('click',()=>{const g=curGame();if(g)copy(shareText(g,lists(g),true))});
 
 function renderPublic(){
   const c=S.cfg,g=curGame();
@@ -437,7 +450,7 @@ function renderPublic(){
     `<button class="col rules" id="rulesBtn" type="button"><h2>Regras</h2><p>${c.rules?'Ao confirmares presença, estás a aceitar as regras do grupo.':(S.owner?'Escreve as regras em Definições.':'Ainda sem regras.')}</p><span class="more">Ver regras →</span></button>`+
     `<p class="legend" style="grid-column:1/-1"><span><span class="pay ok">€</span> pago</span><span><span class="pay">€</span> por pagar</span>${S.owner?'<span>Carrega no € para registar um pagamento.</span>':''}</p>`;
   $('#share').hidden=false;
-  $('#wa').href='https:\/\/api.whatsapp.com/send?text='+encodeURIComponent(shareText(g,L));
+  $('#wa').href='https:\/\/api.whatsapp.com/send?text='+encodeURIComponent(shareText(g,L,false));
   $('#linkHint').textContent='';
 }
 
