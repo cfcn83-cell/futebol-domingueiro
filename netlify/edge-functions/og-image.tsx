@@ -5,6 +5,25 @@ import { ImageResponse } from "https://deno.land/x/og_edge/mod.ts";
 const API = "https://mjfwyldwkgdchaufpsxq.supabase.co/functions/v1/futebol";
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const FONT_BASE = "https://raw.githubusercontent.com/google/fonts/main/ofl/";
+const FONT_FILES = [
+  { name: "Barlow Condensed", file: "barlowcondensed/BarlowCondensed-Bold.ttf", weight: 700 },
+  { name: "Barlow", file: "barlow/Barlow-Regular.ttf", weight: 400 },
+  { name: "Barlow", file: "barlow/Barlow-SemiBold.ttf", weight: 600 },
+];
+let fontCache: any[] | null = null;
+async function loadFonts() {
+  if (fontCache) return fontCache;
+  const out: any[] = [];
+  await Promise.all(FONT_FILES.map(async (f) => {
+    try {
+      const r = await fetch(FONT_BASE + f.file);
+      if (r.ok) out.push({ name: f.name, data: await r.arrayBuffer(), weight: f.weight, style: "normal" });
+    } catch (_e) { /* sem esta letra: usa a de origem */ }
+  }));
+  if (out.length) fontCache = out;
+  return out;
+}
 const eur = (n: number) => (Math.round((+n || 0) * 100) / 100).toFixed(2).replace(".", ",") + " €";
 
 function lisbonToday() {
@@ -46,29 +65,33 @@ export default async (req: Request) => {
           border: x ? `4px solid ${bg}` : "4px solid rgba(255,255,255,.55)" }} />
       );
     });
+    const fonts = await loadFonts();
+    const hasBC = fonts.some((f) => f.name === "Barlow Condensed");
+    const TITLE = hasBC ? "Barlow Condensed" : "sans-serif";
+    const BODY = fonts.some((f) => f.name === "Barlow") ? "Barlow" : "sans-serif";
     const short = +g.min && inn.length < +g.min ? ` · faltam ${+g.min - inn.length}` : "";
     return new ImageResponse(
       (
         <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: "56px 72px",
-          background: "linear-gradient(90deg,#1d3d2b 0%,#21432f 100%)", color: "#fff", fontFamily: "sans-serif" }}>
-          <div style={{ display: "flex", fontSize: 32, opacity: 0.85 }}>{d.cfg?.name || "Futebol Domingueiro"}</div>
-          <div style={{ display: "flex", fontSize: 84, fontWeight: 800, marginTop: 8, lineHeight: 1.05 }}>
+          background: "linear-gradient(90deg,#1d3d2b 0%,#21432f 100%)", color: "#fff", fontFamily: BODY }}>
+          <div style={{ display: "flex", fontSize: 32, fontWeight: 600, opacity: 0.85 }}>{d.cfg?.name || "Futebol Domingueiro"}</div>
+          <div style={{ display: "flex", fontFamily: TITLE, fontSize: 104, fontWeight: 700, marginTop: 4, lineHeight: 1.0 }}>
             {fdate(g.date)}{g.time ? " · " + g.time : ""}
           </div>
           {g.place ? (
-            <div style={{ display: "flex", alignItems: "center", fontSize: 40, marginTop: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", fontSize: 42, fontWeight: 600, marginTop: 18 }}>
               <div style={{ display: "flex", width: 22, height: 22, borderRadius: 11, background: "#ff7a1a", marginRight: 16 }} />
               {g.place}
             </div>
           ) : null}
           <div style={{ display: "flex", fontSize: 32, marginTop: 12, opacity: 0.9 }}>{[dur, price].filter(Boolean).join(" · ")}</div>
           <div style={{ display: "flex", marginTop: 34 }}>{bibs}</div>
-          <div style={{ display: "flex", fontSize: 40, fontWeight: 800, marginTop: 26 }}>
+          <div style={{ display: "flex", fontFamily: TITLE, fontSize: 48, fontWeight: 700, marginTop: 26 }}>
             {`${inn.length}${max ? " de " + max : ""} confirmados · ${paid} pago${paid === 1 ? "" : "s"}${short}`}
           </div>
         </div>
       ),
-      { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=60" } },
+      { width: 1200, height: 630, fonts: fonts.length ? fonts : undefined, headers: { "Cache-Control": "public, max-age=60" } },
     );
   } catch (_e) {
     return Response.redirect(new URL("/thumb.png", req.url).toString(), 302);
