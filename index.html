@@ -533,7 +533,7 @@ function renderPublic(){
   let bal=S.myBal;
   if(S.owner&&S.me&&!S.me.startsWith('g-')){const b=balances().find(o=>o.p.id===S.me);bal=b?b.bal:null}
   if(bal!==null&&S.me&&!S.me.startsWith('g-'))mt+=(mt?' ':'')+`O teu saldo: ${bal<0?'deves '+eur(-bal):bal>0?'crédito de '+eur(bal):'em dia'}.`;
-  if(bal!==null&&mine&&mine.status==='yes'&&g.status!=='closed'&&+g.pp&&!S.me.startsWith('g-'))mt+=' '+proj(bal,g.pp).txt+(+g.total?' O valor por jogador pode baixar se vierem mais.':'');
+  if(bal!==null&&mine&&mine.status==='yes'&&g.status!=='closed'&&+g.pp&&!S.me.startsWith('g-'))mt+=' '+proj(bal,g.pp).txt;
   $('#mine').textContent=mt;
   $('#note').textContent='';
   BAL={};if(S.owner)balances().forEach(o=>BAL[o.p.id]=o.bal);
@@ -593,7 +593,6 @@ function renderPay(){
     h+=`<label class="f">Valor a enviar (€)<input type="number" id="pyAmt" step="0.01" min="0" inputmode="decimal" value="${esc(amt.toFixed(2))}"></label><p class="pnote amtNote">${amt>total?'Os '+esc(eur(amt-total))+' a mais ficam como crédito de '+esc(pname(PAY.payer))+'.':amt<total?'Fica a faltar '+esc(eur(total-amt))+'.':''}</p>`;
     if(pending)h+=`<p class="pwarn">Já há um pagamento a confirmar para ${PAY.ids.length>1?'um destes jogadores':'este jogador'}.</p>`;
     if(total>0||(PAY.custom||0)>0){
-      if(+g.total)h+=`<p class="pnote">O valor por jogador pode baixar se vierem mais; a diferença fica como crédito para o próximo jogo.</p>`;
       if(!ms.length)h+=`<p class="pwarn">O organizador ainda não indicou formas de pagamento.</p>`;
       else{
         h+='<div class="meth">';
