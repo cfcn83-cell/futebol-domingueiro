@@ -46,8 +46,8 @@ export default async (req: Request) => {
     const t = lisbonToday();
     const open = (d.games || []).filter((g: any) => g.status !== "closed")
       .sort((a: any, b: any) => String(a.date + a.time).localeCompare(String(b.date + b.time)));
-    const j = new URL(req.url).searchParams.get("j") || "";
-    const g = (j && (d.games || []).find((x: any) => x.id === j)) || open.find((x: any) => x.date >= t) || open[open.length - 1];
+    const gid = new URL(req.url).searchParams.get("j") || "";
+    const g = (gid && (d.games || []).find((x: any) => x.id === gid)) || open.find((x: any) => x.date >= t) || open[open.length - 1];
     if (!g) throw new Error("sem jogo");
     const yes = (d.rsvp || []).filter((x: any) => x.gameId === g.id && x.status === "yes")
       .sort((a: any, b: any) => (a.at || 0) - (b.at || 0));
