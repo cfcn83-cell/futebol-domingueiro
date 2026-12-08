@@ -8,9 +8,10 @@ export default async (req: Request, context: Context) => {
   if (!type.includes("text/html")) return res;
   const url = new URL(req.url);
   const v = (url.searchParams.get("v") || String(Math.floor(Date.now() / 300000))).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
+  const j = (url.searchParams.get("j") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
   const html = (await res.text()).replace(
     /<meta property="og:image" content="[^"]*">/,
-    `<meta property="og:image" content="https://futebol-domingueiro.netlify.app/og.png?v=${v}">`,
+    `<meta property="og:image" content="https://futebol-domingueiro.netlify.app/og.png?v=${v}${j ? "&amp;j=" + j : ""}">`,
   );
   const h = new Headers(res.headers);
   h.delete("content-length");

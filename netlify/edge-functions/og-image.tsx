@@ -2,7 +2,7 @@
 import React from "https://esm.sh/react@18.2.0";
 import { ImageResponse } from "https://deno.land/x/og_edge@0.0.6/mod.ts";
 
-const API = "https://mjfwyldwkgdchaufpsxq.supabase.co/functions/v1/futebol";
+const API = "https://mjfwyldwkgdchaufpsxq.supabase.co/functions/v1/api";
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const FONT_BASE = "https://raw.githubusercontent.com/google/fonts/main/ofl/";
@@ -46,7 +46,8 @@ export default async (req: Request) => {
     const t = lisbonToday();
     const open = (d.games || []).filter((g: any) => g.status !== "closed")
       .sort((a: any, b: any) => String(a.date + a.time).localeCompare(String(b.date + b.time)));
-    const g = open.find((x: any) => x.date >= t) || open[open.length - 1];
+    const j = new URL(req.url).searchParams.get("j") || "";
+    const g = (j && (d.games || []).find((x: any) => x.id === j)) || open.find((x: any) => x.date >= t) || open[open.length - 1];
     if (!g) throw new Error("sem jogo");
     const yes = (d.rsvp || []).filter((x: any) => x.gameId === g.id && x.status === "yes")
       .sort((a: any, b: any) => (a.at || 0) - (b.at || 0));

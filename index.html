@@ -60,6 +60,13 @@ input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);bac
 .mine{margin-top:12px;font-weight:600}.note{font-size:14px;opacity:.9;margin-top:10px}
 .join{display:flex;gap:8px;margin-top:10px}.join button{flex:none;background:#fff;color:var(--pitch);border:0}
 details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration:underline}
+.acct{margin-top:12px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;opacity:.95}
+.lnk{background:none!important;border:0!important;color:inherit!important;text-decoration:underline;padding:0!important;min-height:32px;font-weight:600;cursor:pointer}
+.hello{display:flex;gap:12px;align-items:center}.hello .av{width:44px;height:44px;font-size:16px;background:#fff;color:var(--pitch)}.hello b{font:700 24px/1.1 "Barlow Condensed",Barlow,sans-serif}
+.av{width:26px;height:26px;border-radius:50%;flex:none;object-fit:cover;display:inline-grid;place-items:center;font:700 11px/1 Barlow,sans-serif;background:color-mix(in srgb,var(--pitch) 16%,var(--card));color:var(--ink);overflow:hidden;letter-spacing:.02em}
+.bib img{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;object-fit:cover}
+.allg{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}.allg button{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6);min-height:40px}
+.sim{display:grid;gap:8px;margin-top:10px}.sim p{margin:0;font-weight:600}.sim .row{gap:8px}.sim button{background:#fff;color:var(--pitch);border:0}.sim button.alt{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)}
 @media(max-width:760px){.hero .wrap{grid-template-columns:1fr}}
 </style>
 <header class="hero band">
@@ -73,9 +80,11 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
       <div class="bibs" id="bibs"></div>
       <div class="subs" id="subs" hidden><span>Suplentes</span><div class="bibs sm" id="subBibs"></div></div>
       <div class="count" id="count"></div>
+      <div class="allg" id="allg" hidden></div>
     </div>
     <div class="panel" id="rsvpPanel">
-      <label for="me">Quem és tu?</label>
+      <div class="hello" id="hello" hidden></div>
+      <label for="me" id="meLbl">Quem és tu?</label>
       <select id="me"><option value="">Escolhe o teu nome</option></select>
       <div class="rs" id="rsBtns">
         <button class="yes" data-s="yes">Vou</button>
@@ -84,9 +93,11 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
       </div>
       <button class="paybtn" id="payBtn" type="button">Pagar</button>
       <div class="mine" id="mine"></div>
-      <details class="nj"><summary>Não estás na lista?</summary>
-        <form class="join" id="fJoin"><input id="jName" placeholder="O teu nome" maxlength="40" autocomplete="name"><button>Vou</button></form>
+      <details class="nj" id="njBox"><summary>Não estás na lista?</summary>
+        <form class="join" id="fJoin"><input id="jName" placeholder="O teu nome e apelido" maxlength="40" autocomplete="name" aria-label="O teu nome"><button>Vou</button></form>
+        <div id="simBox"></div>
       </details>
+      <div class="acct" id="acct"></div>
       <div class="note" id="note"></div>
     </div>
   </div>
@@ -187,12 +198,20 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
 .sheet{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:560px;width:100%;max-height:85vh;overflow:auto;display:grid;gap:14px}
 .sheet h2{font-size:32px}#rulesBody{white-space:pre-wrap;font-size:17px;line-height:1.6}.rulesNote{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--pitch) 14%,transparent);font-weight:600}.sheet .pri{justify-self:start}
 [hidden]{display:none!important}
+.glist{display:grid;gap:8px}.gitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:0;font-weight:400;color:var(--ink)}.gitem.cur{border:2px solid var(--pitch)}.gitem b{font-size:17px}.gitem .pnote{display:block}
+.ans{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;align-self:start;white-space:nowrap}.ans.yes{background:var(--acc);color:#1a0d00}.ans.maybe{background:#ffd23f;color:#1a1400}.ans.no{background:var(--line);color:var(--ink)}.ans.none{border:1px dashed var(--mut);color:var(--mut)}
+.mhead{display:flex!important;align-items:center;gap:10px;flex:1 1 100%;min-height:28px}.plogo{height:24px;width:auto;display:block}.plogo.rv{height:18px}.bank{width:26px;height:26px;color:var(--good);flex:none}.mcard .btn-wa{gap:.3em}
+.prof{display:grid;gap:14px}.ptop{display:flex;gap:14px;align-items:center}.ptop .av{width:76px;height:76px;font-size:26px}.ptop b{font:700 28px/1.1 "Barlow Condensed",Barlow,sans-serif;display:block}
+.prof h3{font-size:22px}.hist{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}.hist div{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:15px}.hist div:last-child{border:0}.hist span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.sheet form{display:grid;gap:10px}.chk{display:flex;gap:10px;align-items:flex-start;font-weight:600}.chk input{width:22px;min-height:22px;flex:none;margin-top:2px}
+.sheet details summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.pl-new td{background:color-mix(in srgb,var(--pitch) 6%,transparent)}
 </style>
 <section class="admin band" id="admin" hidden><div class="wrap">
   <h2>Painel do organizador</h2>
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="jogos" aria-selected="true">Jogos</button>
-    <button role="tab" data-t="jogadores" aria-selected="false">Jogadores</button>
+    <button role="tab" data-t="jogadores" aria-selected="false">Jogadores<span class="cnt" id="newCnt" hidden></span></button>
     <button role="tab" data-t="pagamentos" aria-selected="false">Pagamentos<span class="cnt" id="claimCnt" hidden></span></button>
     <button role="tab" data-t="saldos" aria-selected="false">Saldos</button>
     <button role="tab" data-t="definicoes" aria-selected="false">Definições</button>
@@ -202,7 +221,7 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
     <form class="form" id="fGame">
       <label>Data<input type="date" id="gDate" required></label>
       <label>Hora<input type="time" id="gTime"></label>
-      <label>Local<input id="gPlace" maxlength="60"></label>
+      <label>Local<input id="gPlace" maxlength="60" list="placeList" autocomplete="off"></label>
       <label>Duração<select id="gDur"><option value="1">1 hora</option><option value="2">2 horas</option></select></label>
       <label>Aluguer do campo por hora (€)<input type="number" id="gRent" step="0.01" min="0" inputmode="decimal"></label>
       <label>Mín. jogadores<input type="number" id="gMin" min="0" step="1"></label>
@@ -255,7 +274,7 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
     <form class="form" id="fCfg">
       <label>Nome do grupo<input id="cName" maxlength="40"></label>
       <label>Hora habitual<input type="time" id="cTime"></label>
-      <label>Local habitual<input id="cPlace" maxlength="60"></label>
+      <label>Local habitual<input id="cPlace" maxlength="60" list="placeList" autocomplete="off"></label>
       <label>Duração habitual<select id="cDur"><option value="1">1 hora</option><option value="2">2 horas</option></select></label>
       <label>Aluguer do campo por hora (€)<input type="number" id="cRent" step="0.01" min="0"></label>
       <label>Mín. jogadores (1 hora)<input type="number" id="cMin1" min="0"></label>
@@ -271,8 +290,12 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
       <label style="grid-column:1/-1">Link desta página (para o WhatsApp)<input id="cLink" placeholder="https://claude.ai/…"></label>
       <button>Guardar</button>
     </form>
+    <h3 style="font-size:26px;margin:8px 0 4px">Locais guardados</h3>
+    <p class="muted" style="margin:0 0 10px">Aparecem na lista quando crias ou editas um jogo; o aluguer por hora é preenchido sozinho. O link do mapa é o que abre quando carregam no local (se ficar vazio, abre a pesquisa no Google Maps).</p>
+    <div class="scroll"><table class="stack" id="plTable"></table></div>
   </div>
 </div></section>
+<datalist id="placeList"></datalist>
 
 <style>
 .foot{text-align:center;padding:24px 16px 40px}.foot button{background:transparent;border:0;color:var(--mut);text-decoration:underline;min-height:44px}
@@ -286,12 +309,15 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
 
 <div class="modal" id="rulesModal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rulesT"><h2 id="rulesT">Regras</h2><div id="rulesBody"></div><p class="rulesNote">Ao confirmares presença, estás a aceitar estas regras.</p><button class="pri" id="rulesX" type="button">Fechar</button></div></div>
 <div class="modal" id="payModal" hidden><div class="sheet paysheet" role="dialog" aria-modal="true" aria-labelledby="payT"><h2 id="payT">Pagamento</h2><div id="payBody"></div></div></div>
+<div class="modal" id="acctModal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="acctT"><div id="acctBody"></div></div></div>
+<div class="modal" id="gamesModal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gmT"><h2 id="gmT">Jogos em aberto</h2><div class="glist" id="gList"></div><button class="pri" id="gmX" type="button">Fechar</button></div></div>
+<input type="file" id="photoIn" accept="image/*" hidden>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 {
 /* Só se alojares esta página fora do Google (Netlify, GitHub Pages…): cola aqui o URL /exec do Apps Script. */
-const API_URL = 'https://mjfwyldwkgdchaufpsxq.supabase.co/functions/v1/futebol';
+const API_URL = 'https://mjfwyldwkgdchaufpsxq.supabase.co/functions/v1/api';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -302,7 +328,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const pd=s=>{const[y,m,d]=String(s||'').split('-').map(Number);return new Date(y||2000,(m||1)-1,d||1)};
 const fdate=s=>s?pd(s).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'}):'';
 const sdate=s=>s?pd(s).toLocaleDateString('pt-PT',{weekday:'short',day:'numeric',month:'short'}):'';
-const S={cfg:{},players:[],games:[],pays:[],rsvp:[],owner:false,myBal:null,sel:null,me:ls('fut.me')||'',pin:ls('fut.pin')||'',busy:false,first:true};
+const GROUP='futebol-domingueiro';
+const S={cfg:{},players:[],games:[],pays:[],rsvp:[],places:[],owner:false,myBal:null,sel:new URLSearchParams(location.search).get('j')||null,me:ls('fut.me')||'',pin:ls('fut.pin')||'',token:ls('fut.tok')||'',session:null,busy:false,first:true};
 const toastEl=$('#toast');let tt;
 function msg(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),3500)}
 const pname=id=>(S.players.find(p=>p.id===id)||{}).name||'(removido)';
@@ -314,13 +341,16 @@ function call(fn,...args){
   return new Promise((res,rej)=>{
     if(window.LOCAL_API){Promise.resolve().then(()=>window.LOCAL_API[fn](...args)).then(res,rej)}
     else if(window.google&&google.script&&google.script.run){google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args)}
-    else if(API_URL){fetch(API_URL,{method:'POST',body:JSON.stringify({fn,args})}).then(r=>r.json()).then(j=>j.ok?res(j.data):rej(new Error(j.error))).catch(rej)}
+    else if(API_URL){fetch(API_URL,{method:'POST',body:JSON.stringify({fn,args,group:GROUP,token:S.token||undefined})}).then(r=>r.json()).then(j=>j.ok?res(j.data):rej(new Error(j.error))).catch(rej)}
     else rej(new Error('Esta página tem de ser aberta pelo link do Apps Script.'));
   });
 }
 function apply(d){
   if(!d)return;
-  S.cfg=d.cfg||{};S.players=d.players||[];S.games=d.games||[];S.rsvp=d.rsvp||[];S.pays=d.pays||[];S.bal=d.bal||{};S.claims=d.claims||[];S.myBal=d.myBal??null;
+  S.cfg=d.cfg||{};S.players=d.players||[];S.games=d.games||[];S.rsvp=d.rsvp||[];S.pays=d.pays||[];S.bal=d.bal||{};S.claims=d.claims||[];S.myBal=d.myBal??null;S.places=d.places||[];
+  if('session' in d){S.session=d.session||null;
+    if(S.token&&!d.session){S.token='';ls('fut.tok',null)}
+    if(d.session&&S.me!==d.session.id){S.me=d.session.id;ls('fut.me',S.me)}}
   if(S.owner&&!d.admin){S.pin='';ls('fut.pin',null);msg('Código do organizador inválido.')}
   S.owner=!!d.admin;fillCfgForms();render();
 }
@@ -337,11 +367,18 @@ async function act(fn,args,ok){
 }
 const admin=(action,p,ok)=>act('adminAction',[S.pin,action,p||{},S.me],ok);
 
+const openGames=()=>S.games.filter(g=>g.status!=='closed').sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));
+function nextGame(){const open=openGames(),t=today();return open.find(g=>g.date>=t)||open[open.length-1]||null}
 function curGame(){
   if(S.sel){const g=S.games.find(g=>g.id===S.sel);if(g)return g}
-  const open=S.games.filter(g=>g.status!=='closed').sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));
-  const t=today();return open.find(g=>g.date>=t)||open[open.length-1]||null;
+  return nextGame();
 }
+const nn=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const findPlace=name=>S.places.find(x=>nn(x.name)===nn(name));
+const mapUrl=name=>{const pl=findPlace(name);return pl&&pl.map?pl.map:'https:\/\/www.google.com/maps/search/?api=1&query='+encodeURIComponent(name)};
+const initials=n=>{const w=String(n||'?').trim().split(/\s+/);return((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()};
+function avatar(pid,name){const p=pid&&S.players.find(x=>x.id===pid);
+  return p&&p.photo?`<img class="av" src="${esc(p.photo)}" alt="" loading="lazy">`:`<span class="av" aria-hidden="true">${esc(initials(name))}</span>`}
 function lists(g){
   const rs=S.rsvp.filter(r=>r.gameId===g.id);
   const by=st=>rs.filter(r=>r.status===st).sort((a,b)=>(a.at||0)-(b.at||0));
@@ -372,12 +409,33 @@ $('#rsBtns').addEventListener('click',e=>{
 });
 $('#payBtn').addEventListener('click',()=>{const me=S.me&&!S.me.startsWith('g-')?S.me:'';openPay({ctx:'general',payer:me,ids:me?[me]:[]})});
 $('#me').addEventListener('change',e=>{S.me=e.target.value;ls('fut.me',S.me||null);render();load()});
+async function joinCall(name,force){
+  if(S.busy)return null;S.busy=true;document.body.classList.add('loading');
+  try{return await call('join',name,force,S.pin,S.me)}
+  catch(e){msg(e.message||'Não foi possível guardar.');return null}
+  finally{S.busy=false;document.body.classList.remove('loading')}
+}
+async function joinAs(id,view){
+  if(view)apply(view);
+  S.me=id;ls('fut.me',id);ls('fut.guestname',null);
+  $('#jName').value='';$('#simBox').innerHTML='';$('#njBox').open=false;render();
+  const g=curGame();if(!g||g.status==='closed')return;
+  const ok=await setStatus(g,id,'yes','');
+  if(ok!==false){msg('Estás na lista!');openPay({ctx:'rsvp',payer:id,ids:[id]})}
+}
 $('#fJoin').addEventListener('submit',async e=>{
   e.preventDefault();const name=$('#jName').value.trim();if(!name)return;
   const g=curGame();if(!g){msg('Ainda não há jogo marcado.');return}
-  const key=S.me&&S.me.startsWith('g-')?S.me:'g-'+uid();
-  S.me=key;ls('fut.me',key);ls('fut.guestname',name);
-  if(await act('setRsvp',[g.id,key,'yes',name,S.pin,S.me],'Estás na lista. O organizador vai adicionar-te aos jogadores.'))$('#jName').value='';
+  const r=await joinCall(name,false);if(!r)return;
+  if(r.similar){S.joinName=name;
+    $('#simBox').innerHTML=`<div class="sim"><p>Já há ${r.similar.length>1?'nomes parecidos':'um nome parecido'} na lista. És tu?</p><div class="row">${r.similar.map(x=>`<button type="button" data-sim="${esc(x.id)}">Sim, sou ${esc(x.name)}</button>`).join('')}<button type="button" class="alt" data-new="1">Não, sou novo</button></div></div>`;
+    $('#simBox button').focus();return}
+  await joinAs(r.id,r.view);
+});
+$('#simBox').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sim){await joinAs(b.dataset.sim);return}
+  if(b.dataset.new){const r=await joinCall(S.joinName||$('#jName').value.trim(),true);if(r&&r.id)await joinAs(r.id,r.view)}
 });
 $('#lists').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b||!S.owner)return;
@@ -408,7 +466,7 @@ function li(r,i){const isG=!r.playerId;const key=isG?String(r.id).split('__')[1]
     pay=S.owner?`<button class="pay${pc}" data-pay="${esc(r.playerId)}" title="${t}: registar pagamento" aria-label="${t}: registar pagamento de ${esc(rname(r))}">€</button>`:`<span class="pay${pc}" title="${t}" aria-label="${t}">€</span>`;
   }
   if(S.owner&&!isG&&g&&g.status!=='closed'&&r.status==='yes'&&+g.pp){const pr=proj(BAL[r.playerId]||0,g.pp);due=`<span class="due ${pr.cls}">${esc(pr.short)}</span>`}
-  return `<li><span class="n">${(i??0)+1}.</span>${pay}<span class="who"><span class="nm">${esc(rname(r))}</span>${isG?'<span class="tag">novo</span>':''}${due}</span>${rowActions(key,isG,r.status)}</li>`}
+  return `<li><span class="n">${(i??0)+1}.</span>${pay}<span class="who">${avatar(r.playerId,rname(r))}<span class="nm">${esc(rname(r))}</span>${isG?'<span class="tag">novo</span>':''}${due}</span>${rowActions(key,isG,r.status)}</li>`}
 function col(title,items,ordered,empty,cls){
   return `<div class="col${cls?' '+cls:''}"><h2>${title}<span>${items.length}</span></h2>${items.length?`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`:`<p class="empty">${empty}</p>`}</div>`;
 }
@@ -426,7 +484,10 @@ function shareText(g,L,withList){
   if(L.maybe.length)lines.push('','❓ Talvez: '+L.maybe.map(rname).join(', '));
   if(L.no.length)lines.push('','❌ Não vão: '+L.no.map(rname).join(', '));
   }
-  if(c.link)lines.push('','👉 Marca aqui se vais:',c.link+(/netlify\.app/.test(c.link)?(c.link.includes('?')?'&':'?')+'v='+Date.now().toString(36):''));
+  if(c.link){let u=c.link;const qs=[];
+    if(/netlify\.app/.test(u)){if(openGames().length>1)qs.push('j='+encodeURIComponent(g.id));qs.push('v='+Date.now().toString(36))}
+    if(qs.length)u+=(u.includes('?')?'&':'?')+qs.join('&');
+    lines.push('','👉 Marca aqui se vais:',u)}
   return lines.join('\n');
 }
 async function copy(text){
@@ -441,6 +502,14 @@ function renderPublic(){
   const sel=$('#me');const opts=['<option value="">Escolhe o teu nome</option>'].concat(sortedPlayers().filter(p=>p.active!==false).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`));
   if(S.me.startsWith('g-'))opts.push(`<option value="${esc(S.me)}">${esc(ls('fut.guestname')||'Convidado')} (novo)</option>`);
   sel.innerHTML=opts.join('');sel.value=S.me;if(sel.value!==S.me)sel.value='';
+  const ses=S.session,meP=ses&&S.players.find(p=>p.id===ses.id);
+  $('#hello').hidden=!ses;$('#meLbl').hidden=!!ses;sel.hidden=!!ses;$('#njBox').hidden=!!ses;
+  if(ses){const nm=meP?meP.name:'';$('#hello').innerHTML=`${avatar(ses.id,nm)}<div><b>Olá, ${esc(String(nm).split(' ')[0]||'jogador')}</b></div>`;
+    $('#acct').innerHTML=`<button class="lnk" type="button" data-ac="profile">O meu perfil</button><button class="lnk" type="button" data-ac="logout">Sair</button>`}
+  else $('#acct').innerHTML=`<span>Conta de jogador (opcional):</span><button class="lnk" type="button" data-ac="login">Entrar</button><button class="lnk" type="button" data-ac="register">Criar conta</button>`;
+  const og=openGames(),ng=nextGame();
+  $('#allg').hidden=og.length<2&&!(S.sel&&ng&&S.sel!==ng.id);
+  $('#allg').innerHTML=(og.length>1?`<button type="button" data-gm="all">Ver todos os jogos em aberto (${og.length})</button>`:'')+(S.sel&&g&&ng&&g.id!==ng.id?`<button type="button" data-gm="back">Voltar ao próximo jogo</button>`:'');
   if(!g){
     $('#when').textContent='Ainda não há jogo marcado';
     $('#where').textContent=S.owner?'Cria o primeiro jogo no painel do organizador, mais abaixo.':'Quando o organizador marcar o próximo jogo, aparece aqui.';
@@ -450,11 +519,11 @@ function renderPublic(){
   const L=lists(g);
   $('#when').textContent=fdate(g.date)+(g.time?' · '+g.time:'');
   const short=L.inn.length<(+g.min||0);
-  const lc=$('#loc');lc.hidden=!g.place;if(g.place){lc.querySelector('span').textContent=g.place;lc.href='https:\/\/www.google.com/maps/search/?api=1&query='+encodeURIComponent(g.place);lc.title='Abrir no Google Maps'}
+  const lc=$('#loc');lc.hidden=!g.place;if(g.place){lc.querySelector('span').textContent=g.place;lc.href=mapUrl(g.place);lc.title='Abrir no mapa'}
   const basis=(+g.total?Math.max(L.inn.length,+g.min||0,1):0);
   $('#where').textContent=[durTxt(g),+g.pp?eur(g.pp)+' por jogador'+(basis?` (${basis} jogadores)`:''):'',g.status==='closed'?'Jogo fechado':''].filter(Boolean).join(' · ');
   const n=L.max||Math.max(L.inn.length,10),paidN=L.inn.filter(r=>r.paid).length;
-  $('#bibs').innerHTML=Array.from({length:n},(_,i)=>{const r=L.inn[i];return `<span class="bib${r?' on':''}${r&&r.paid?' paid':''}" title="${r?esc(rname(r))+(r.paid?' · pago':' · por pagar'):'Lugar livre'}"></span>`}).join('');
+  $('#bibs').innerHTML=Array.from({length:n},(_,i)=>{const r=L.inn[i],ph=r&&r.playerId&&(S.players.find(p=>p.id===r.playerId)||{}).photo;return `<span class="bib${r?' on':''}${r&&r.paid?' paid':''}" title="${r?esc(rname(r))+(r.paid?' · pago':' · por pagar'):'Lugar livre'}">${ph?`<img src="${esc(ph)}" alt="">`:''}</span>`}).join('');
   const subsN=L.maybe;$('#subs').hidden=!subsN.length;$('#subBibs').innerHTML=subsN.map(r=>`<span class="bib" title="${esc(rname(r))} · talvez"></span>`).join('');
   $('#count').textContent=`${L.inn.length}${L.max?' de '+L.max:''} confirmados · ${paidN} pago${paidN===1?'':'s'}${L.wait.length?' · '+L.wait.length+' suplente'+(L.wait.length>1?'s':''):''}${short?' · faltam '+((+g.min)-L.inn.length)+' para o mínimo':''}`;
   const mine=S.rsvp.find(r=>r.id===g.id+'__'+S.me);
@@ -528,10 +597,10 @@ function renderPay(){
       if(!ms.length)h+=`<p class="pwarn">O organizador ainda não indicou formas de pagamento.</p>`;
       else{
         h+='<div class="meth">';
-        if(c.mbway)h+=`<div class="mcard"><strong>MB Way · ${esc(c.mbway)}</strong><button type="button" data-copy="${esc(c.mbway.replace(/\s/g,''))}">Copiar número</button><button type="button" data-copy="${esc(amt.toFixed(2).replace('.',','))}" data-amt="1">Copiar valor</button></div>`;
-        if(c.revolut){const u=revUrl(c.revolut);h+=`<div class="mcard"><strong>Revolut</strong><a class="btn-wa" href="${esc(u)}" target="_blank" rel="noopener">Pagar com Revolut</a><button type="button" data-copy="${esc(amt.toFixed(2).replace('.',','))}" data-amt="1">Copiar valor</button><span class="pnote" style="flex:1 1 100%">Escreve o valor <span class="amtTxt">${esc(eur(amt))}</span> no Revolut.</span></div>`}
+        if(c.mbway)h+=`<div class="mcard"><strong class="mhead"><picture><source srcset="img/mbway-dark.png" media="(prefers-color-scheme: dark)"><img class="plogo" src="img/mbway-light.png" alt="MB WAY" width="49" height="24"></picture><span>${esc(c.mbway)}</span></strong><button type="button" data-copy="${esc(c.mbway.replace(/\s/g,''))}">Copiar número</button><button type="button" data-copy="${esc(amt.toFixed(2).replace('.',','))}" data-amt="1">Copiar valor</button></div>`;
+        if(c.revolut){const u=revUrl(c.revolut);h+=`<div class="mcard"><strong class="mhead"><picture><source srcset="img/revolut-dark.png" media="(prefers-color-scheme: dark)"><img class="plogo rv" src="img/revolut-light.png" alt="Revolut" width="81" height="18"></picture></strong><a class="btn-wa" href="${esc(u)}" target="_blank" rel="noopener">Pagar com Revolut</a><button type="button" data-copy="${esc(amt.toFixed(2).replace('.',','))}" data-amt="1">Copiar valor</button><span class="pnote" style="flex:1 1 100%">Escreve o valor <span class="amtTxt">${esc(eur(amt))}</span> no Revolut.</span></div>`}
         if(c.paypal){const u=ppUrl(c.paypal,amt);h+=`<div class="mcard"><strong>PayPal</strong><a class="btn-wa" href="${esc(u)}" target="_blank" rel="noopener" id="ppLink">Pagar <span class="amtTxt">${esc(eur(amt))}</span> com PayPal</a></div>`}
-        if(c.iban)h+=`<div class="mcard"><strong>Transferência bancária</strong><span style="flex:1 1 100%;font-variant-numeric:tabular-nums;word-break:break-all">IBAN ${esc(c.iban)}${c.ibanName?' · '+esc(c.ibanName):''}</span><button type="button" data-copy="${esc(c.iban.replace(/\s/g,''))}">Copiar IBAN</button><button type="button" data-copy="${esc(amt.toFixed(2).replace('.',','))}" data-amt="1">Copiar valor</button><span class="pnote" style="flex:1 1 100%">Na descrição, escreve o teu nome. Uma transferência normal pode demorar 1 dia útil a chegar.</span></div>`;
+        if(c.iban)h+=`<div class="mcard"><strong class="mhead"><svg class="bank" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 2 7v2h20V7L12 2Zm-7 9v7h2v-7H5Zm4 0v7h2v-7H9Zm4 0v7h2v-7h-2Zm4 0v7h2v-7h-2ZM2 20v2h20v-2H2Z"/></svg><span>Transferência bancária</span></strong><span style="flex:1 1 100%;font-variant-numeric:tabular-nums;word-break:break-all">IBAN ${esc(c.iban)}${c.ibanName?' · '+esc(c.ibanName):''}</span><button type="button" data-copy="${esc(c.iban.replace(/\s/g,''))}">Copiar IBAN</button><button type="button" data-copy="${esc(amt.toFixed(2).replace('.',','))}" data-amt="1">Copiar valor</button><span class="pnote" style="flex:1 1 100%">Na descrição, escreve o teu nome. Uma transferência normal pode demorar 1 dia útil a chegar.</span></div>`;
         h+='</div>';
         h+=`<div class="pacts"><select id="pyMethod" aria-label="Como pagaste">${ms.map(m=>`<option>${m}</option>`).join('')}</select><button class="pri" type="button" data-p="paid">Já paguei</button></div>`;
       }
@@ -569,6 +638,85 @@ $('#payBody').addEventListener('click',async e=>{
 });
 $('#payModal').addEventListener('click',e=>{if(e.target.id==='payModal')closePay()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#payModal').hidden)closePay()});
+
+/* ---------- todos os jogos em aberto ---------- */
+const ANS={yes:['yes','Vais'],maybe:['maybe','Talvez'],no:['no','Não vais']};
+function renderGames(){const cur=curGame();
+  $('#gList').innerHTML=openGames().map(g=>{const L=lists(g),mine=S.me&&S.rsvp.find(r=>r.id===g.id+'__'+S.me),a=mine?ANS[mine.status]:null;
+    return `<button type="button" class="gitem${cur&&cur.id===g.id?' cur':''}" data-g="${esc(g.id)}"><span><b>${esc(fdate(g.date))}${g.time?' · '+esc(g.time):''}</b><span class="pnote">${[g.place?esc(g.place):'',L.inn.length+(L.max?'/'+L.max:'')+' confirmados',+g.pp?esc(eur(g.pp))+' por jogador':''].filter(Boolean).join(' · ')}</span></span>${S.me?`<span class="ans ${a?a[0]:'none'}">${a?a[1]:'Sem resposta'}</span>`:''}</button>`}).join('');
+}
+function pickGame(id){const ng=nextGame();S.sel=ng&&ng.id===id?null:id;
+  try{const u=new URL(location.href);if(S.sel)u.searchParams.set('j',S.sel);else u.searchParams.delete('j');u.searchParams.delete('v');history.replaceState(null,'',u)}catch(e){}
+  $('#gamesModal').hidden=true;render();window.scrollTo({top:0,behavior:'smooth'})}
+$('#allg').addEventListener('click',e=>{const b=e.target.closest('button[data-gm]');if(!b)return;
+  if(b.dataset.gm==='back'){pickGame(nextGame()?.id);return}
+  renderGames();$('#gamesModal').hidden=false;$('#gmX').focus()});
+$('#gList').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b)pickGame(b.dataset.g)});
+$('#gmX').addEventListener('click',()=>{$('#gamesModal').hidden=true});
+$('#gamesModal').addEventListener('click',e=>{if(e.target.id==='gamesModal')$('#gamesModal').hidden=true});
+
+/* ---------- conta de jogador ---------- */
+let AC=null;
+function openAcct(mode){AC={mode};$('#acctModal').hidden=false;renderAcct();if(mode==='profile')refreshProfile()}
+function closeAcct(){$('#acctModal').hidden=true;AC=null}
+async function refreshProfile(){try{const p=await call('profile');if(AC&&AC.mode==='profile'){AC.prof=p;renderAcct()}}
+  catch(e){msg(e.message||'Não foi possível abrir o perfil.');if(!S.session)closeAcct()}}
+function balTxt(b){return b<0?'Deves '+eur(-b):b>0?'Crédito de '+eur(b):'Em dia'}
+function renderAcct(){
+  const box=$('#acctBody');if(!AC){return}
+  if(AC.mode==='login'){
+    box.innerHTML=`<h2 id="acctT">Entrar</h2><form id="fAcLogin"><label class="f">Nome de utilizador<input id="acU" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></label><label class="f">Código (6 números)<input id="acC" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required></label><div class="pacts"><button class="pri">Entrar</button><button type="button" data-ac="close">Cancelar</button></div></form><p class="pnote">Ainda não tens conta? <button class="lnk" type="button" data-ac="register">Criar conta</button></p><p class="pnote">Esqueceste-te do código? Pede ao organizador para o repor.</p>`;
+    $('#acU').focus();return}
+  if(AC.mode==='register'){
+    const ps=sortedPlayers().filter(p=>p.active!==false&&!p.hasAccount);const pre=S.me&&!S.me.startsWith('g-')&&ps.some(p=>p.id===S.me)?S.me:'';
+    box.innerHTML=`<h2 id="acctT">Criar conta</h2><p class="pnote">A conta é opcional: serve para veres o teu saldo e os teus jogos e para pores uma foto. Continuas a poder marcar presença sem conta.</p><form id="fAcReg"><label class="f">Quem és tu?<select id="arP" required><option value="">Escolhe o teu nome</option>${ps.map(p=>`<option value="${esc(p.id)}"${p.id===pre?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label><p class="pnote" style="margin-top:-4px">Não estás na lista? Fecha esta janela e usa “Não estás na lista?”.</p><label class="f">Nome de utilizador<input id="arU" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="ex.: joao.silva" required></label><label class="f">Código de 6 números<input id="arC" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label><label class="f">Repete o código<input id="arC2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label><div class="pacts"><button class="pri">Criar conta</button><button type="button" data-ac="close">Cancelar</button></div></form><p class="pnote">Já tens conta? <button class="lnk" type="button" data-ac="login">Entrar</button></p>`;
+    (pre?$('#arU'):$('#arP')).focus();return}
+  const p=AC.prof;
+  if(!p){box.innerHTML=`<h2 id="acctT">O meu perfil</h2><p class="pnote">A carregar…</p>`;return}
+  const pub=p.photoPublic,big=p.photo?`<img class="av" src="${esc(p.photo)}" alt="A tua foto">`:`<span class="av" aria-hidden="true">${esc(initials(p.name))}</span>`;
+  const gl=p.games.length?p.games.map(x=>`<div><span>${esc(sdate(x.date))}${x.place?' · '+esc(x.place):''}</span><span>${x.status==='closed'?(x.amount!=null?esc(eur(x.amount)):'—'):'por fechar'}</span></div>`).join(''):'<div><span class="muted">Ainda sem jogos.</span><span></span></div>';
+  const pl=p.pays.length?p.pays.map(x=>`<div><span>${esc(sdate(x.date))} · ${esc(x.method||'')}${x.note?' · '+esc(x.note):''}</span><span>${esc(eur(x.amount))}</span></div>`).join(''):'<div><span class="muted">Ainda sem pagamentos.</span><span></span></div>';
+  box.innerHTML=`<div class="prof"><h2 id="acctT">O meu perfil</h2>
+  <div class="ptop">${big}<div><b>${esc(p.name)}</b><span class="pnote">@${esc(p.username)}</span></div></div>
+  <div class="pacts"><button type="button" data-ac="photo">${p.photo?'Mudar foto':'Pôr foto'}</button>${p.photo?'<button type="button" data-ac="rmphoto">Remover foto</button>':''}</div>
+  <label class="chk"><input type="checkbox" id="acPub"${pub?' checked':''}><span>Mostrar a minha foto aos outros jogadores<span class="pnote" style="display:block;font-weight:400">Desligado: só tu e o organizador a veem; os outros veem as tuas iniciais.</span></span></label>
+  <div class="kpi">O teu saldo<b class="${p.bal<0?'neg':p.bal>0?'pos':''}">${esc(balTxt(p.bal))}</b></div>
+  <h3>Jogos (${p.games.length})</h3><div class="hist">${gl}</div>
+  <h3>Pagamentos</h3><div class="hist">${pl}</div>
+  <details><summary>Mudar código</summary><form id="fAcCode"><label class="f">Código atual<input id="acOld" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label><label class="f">Código novo (6 números)<input id="acNew" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label><div class="pacts"><button class="pri">Guardar código</button></div></form></details>
+  <div class="pacts"><button class="pri" type="button" data-ac="close">Fechar</button><button type="button" data-ac="logout">Sair da conta</button></div></div>`;
+}
+async function signedIn(r,txt){S.token=r.token;ls('fut.tok',r.token);S.me=r.id;ls('fut.me',r.id);closeAcct();await load();msg(txt)}
+async function logout(){try{await call('logout')}catch(e){}S.token='';ls('fut.tok',null);S.session=null;closeAcct();await load();msg('Saíste da conta.')}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const w=img.naturalWidth,h=img.naturalHeight,s=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=256;
+    c.getContext('2d').drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,256,256);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.85))};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Não consegui ler essa imagem. Experimenta outra.'))};img.src=u})}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ac]');if(!b)return;const a=b.dataset.ac;
+  if(a==='login'||a==='register'||a==='profile'){openAcct(a);return}
+  if(a==='close'){closeAcct();return}
+  if(a==='logout'){logout();return}
+  if(a==='photo'){$('#photoIn').click();return}
+  if(a==='rmphoto'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Remover?';return}
+    try{await call('deletePhoto');msg('Foto removida.');refreshProfile();load()}catch(err){msg(err.message)}}
+});
+$('#acctBody').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  try{
+    if(f.id==='fAcLogin'){const r=await call('login',$('#acU').value.trim(),$('#acC').value.trim());await signedIn(r,'Entraste. Bom jogo!')}
+    if(f.id==='fAcReg'){const pid=$('#arP').value,c=$('#arC').value.trim();
+      if(!pid){msg('Escolhe o teu nome.');return}
+      if(!/^[0-9]{6}$/.test(c)){msg('O código tem de ter 6 números.');return}
+      if(c!==$('#arC2').value.trim()){msg('Os dois códigos não são iguais.');return}
+      const r=await call('register',pid,$('#arU').value.trim(),c);await signedIn(r,'Conta criada. Já podes pôr a tua foto no perfil.')}
+    if(f.id==='fAcCode'){await call('changeCode',$('#acOld').value.trim(),$('#acNew').value.trim());msg('Código alterado.');f.reset()}
+  }catch(err){msg(err.message||'Não foi possível.')}
+});
+$('#acctBody').addEventListener('change',async e=>{if(e.target.id!=='acPub')return;
+  try{await call('setPhotoPublic',e.target.checked);msg(e.target.checked?'A tua foto fica visível para todos.':'A tua foto fica só para ti e para o organizador.');load()}catch(err){msg(err.message)}});
+$('#photoIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{msg('A guardar a foto…');await call('setPhoto',await shrink(f));msg('Foto guardada.');refreshProfile();load()}catch(err){msg(err.message||'Não foi possível guardar a foto.')}});
+$('#acctModal').addEventListener('click',e=>{if(e.target.id==='acctModal')closeAcct()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#acctModal').hidden)closeAcct();if(!$('#gamesModal').hidden)$('#gamesModal').hidden=true});
 
 /* ---------- regras ---------- */
 function openRules(){const r=(S.cfg.rules||'').trim();$('#rulesBody').textContent=r||(S.owner?'Ainda não há regras. Escreve-as em Definições, no painel do organizador.':'O organizador ainda não escreveu as regras.');$('#rulesModal').hidden=false;$('#rulesX').focus()}
@@ -638,7 +786,7 @@ function renderEdit(){
   <div class="form" style="border:0;padding:12px 0 0;margin:0">
     <label>Data<input type="date" id="eGDate" value="${esc(g.date)}" required></label>
     <label>Hora<input type="time" id="eGTime" value="${esc(g.time)}"></label>
-    <label>Local<input id="eGPlace" maxlength="60" value="${esc(g.place)}"></label>
+    <label>Local<input id="eGPlace" maxlength="60" list="placeList" autocomplete="off" value="${esc(g.place)}"></label>
     <label>Duração<select id="eGDur">${o(1,'1 hora',+g.dur!==2)}${o(2,'2 horas',+g.dur===2)}</select></label>
     <label>Aluguer do campo por hora (€)<input type="number" id="eGRent" step="0.01" min="0" inputmode="decimal" value="${esc(g.rent||'')}"></label>
     <label>Mín. jogadores<input type="number" id="eGMin" min="0" step="1" value="${esc(g.min||'')}"></label>
@@ -650,6 +798,7 @@ function renderEdit(){
     $('#eGHint').textContent=r?`Total do campo: ${eur(r*d)} · com os ${n} confirmados atuais: ${eur(r*d/Math.max(n,mn,1))} cada`:(+g.price?'Este jogo usa um preço fixo de '+eur(g.price)+' por jogador. Indica o aluguer para passar a dividir.':'')};
   $('#eGDur').onchange=()=>{const c=S.cfg,d=+$('#eGDur').value;$('#eGMin').value=(d===2?c.min2:c.min1)||$('#eGMin').value;$('#eGMax').value=(d===2?c.max2:c.max1)||$('#eGMax').value;hint()};
   ['#eGRent','#eGMin'].forEach(id=>$(id).addEventListener('input',hint));hint();
+  $('#eGPlace').addEventListener('input',()=>{const pl=findPlace($('#eGPlace').value);if(pl&&+pl.rent){$('#eGRent').value=pl.rent;hint()}});
   $('#eGX').onclick=()=>{S.editing=null;renderEdit()};
   $('#eGGo').onclick=async()=>{const d={id:g.id,date:$('#eGDate').value,time:$('#eGTime').value,place:$('#eGPlace').value.trim(),dur:+$('#eGDur').value||1,rent:+$('#eGRent').value||0,min:+$('#eGMin').value||0,max:+$('#eGMax').value||0};
     if(!d.date){msg('Indica a data.');return}
@@ -687,7 +836,16 @@ $('#pTable').addEventListener('change',e=>{const i=e.target,id=i.dataset.id;if(!
   if(i.dataset.f==='name'&&i.value.trim())admin('updatePlayer',{id,name:i.value.trim()},'Nome atualizado.');
   if(i.dataset.f==='phone')admin('updatePlayer',{id,phone:i.value.trim()});
   if(i.dataset.f==='active')admin('updatePlayer',{id,active:i.checked});});
-$('#pTable').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(!b)return;
+$('#pTable').addEventListener('click',e=>{
+  const rv=e.target.closest('button[data-rev]');if(rv){admin('markReviewed',{id:rv.dataset.rev});return}
+  const mg=e.target.closest('button[data-merge]');if(mg){S.merging=mg.dataset.merge;renderAdmin();return}
+  if(e.target.closest('button[data-mx]')){S.merging=null;renderAdmin();return}
+  const go=e.target.closest('button[data-mgo]');if(go){const to=$('#mTo').value;if(!to){msg('Escolhe com quem juntar.');return}
+    if(go.dataset.c!=='1'){go.dataset.c='1';go.textContent='Confirmar junção?';return}
+    const from=go.dataset.mgo;S.merging=null;admin('mergePlayers',{from,to},`${pname(from)} juntado com ${pname(to)}.`);return}
+  const rs=e.target.closest('button[data-reset]');if(rs){if(rs.dataset.c!=='1'){rs.dataset.c='1';rs.textContent='Repor?';return}
+    admin('resetAccount',{id:rs.dataset.reset},'Código reposto: o jogador pode criar a conta de novo.');return}
+  const b=e.target.closest('button[data-del]');if(!b)return;
   if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar?';return}
   admin('deletePlayer',{id:b.dataset.del},'Jogador apagado.')});
 
@@ -748,6 +906,7 @@ function gameDefaults(){const c=S.cfg,d=+$('#gDur').value||1;
 function gHint(){const r=+$('#gRent').value||0,d=+$('#gDur').value||1,mn=+$('#gMin').value||0,mx=+$('#gMax').value||0;
   $('#gHint').textContent=r?`Total do campo: ${eur(r*d)}${mx?' · com '+mx+' jogadores: '+eur(r*d/mx)+' cada':''}${mn?' · com '+mn+': '+eur(r*d/mn)+' cada':''}`:''}
 $('#gDur').addEventListener('change',gameDefaults);
+$('#gPlace').addEventListener('input',()=>{const pl=findPlace($('#gPlace').value);if(pl&&+pl.rent){$('#gRent').value=pl.rent;gHint()}});
 ['#gRent','#gMin','#gMax'].forEach(id=>$(id).addEventListener('input',gHint));
 
 function fillCfgForms(){const c=S.cfg;
@@ -777,8 +936,16 @@ function renderAdmin(){
       return `<tr><td>${esc(sdate(g.date))}${g.time?' · '+esc(g.time):''} · ${esc(durTxt(g))}${cur&&cur.id===g.id?' <span class="tag">no topo</span>':''}</td><td>${esc(g.place)}${+g.total?' · campo '+esc(eur(g.total)):''}</td><td><span class="chip ${g.status==='closed'?'':'open'}">${g.status==='closed'?'Fechado':'Aberto'}</span></td><td class="num">${L.inn.length}${L.max?'/'+L.max:''}</td><td class="num">${g.status==='closed'?eur(ch):'—'}</td>
       <td><span class="mini"><button data-a="ver" data-id="${esc(g.id)}">Ver</button><button data-a="editar" data-id="${esc(g.id)}">Editar</button>${g.status==='closed'?`<button data-a="reabrir" data-id="${esc(g.id)}">Reabrir</button>`:`<button data-a="fechar" data-id="${esc(g.id)}">Fechar e cobrar</button>`}<button data-a="apagar" data-id="${esc(g.id)}">Apagar</button></span></td></tr>`}).join(''):'<tr><td colspan="6" class="muted">Ainda não criaste nenhum jogo.</td></tr>')+'</tbody>';
   const ps=sortedPlayers();
-  if(!document.activeElement?.closest('#pTable'))$('#pTable').innerHTML=`<thead><tr><th>Nome</th><th>Telemóvel</th><th>Ativo</th><th>Ações</th></tr></thead><tbody>`+
-    (ps.length?ps.map(p=>`<tr><td><input data-id="${esc(p.id)}" data-f="name" value="${esc(p.name)}" aria-label="Nome"></td><td><input data-id="${esc(p.id)}" data-f="phone" value="${esc(p.phone)}" aria-label="Telemóvel"></td><td><input type="checkbox" style="width:22px;min-height:22px" data-id="${esc(p.id)}" data-f="active" ${p.active!==false?'checked':''} aria-label="Ativo"></td><td><span class="mini"><button data-del="${esc(p.id)}">Apagar</button></span></td></tr>`).join(''):'<tr><td colspan="4" class="muted">Adiciona os jogadores do grupo acima.</td></tr>')+'</tbody>';
+  const nNew=ps.filter(p=>p.isNew).length;$('#newCnt').hidden=!nNew;$('#newCnt').textContent=nNew;
+  const ae=document.activeElement,typing=ae&&ae.closest('#pTable')&&ae.matches('input[data-f]');
+  const pRow=p=>{const acts=S.merging===p.id?
+      `<select id="mTo" aria-label="Juntar com"><option value="">Juntar com…</option>${ps.filter(x=>x.id!==p.id).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><button class="pri" data-mgo="${esc(p.id)}">Juntar</button><button data-mx="1">Cancelar</button>`:
+      `${p.isNew?`<button data-rev="${esc(p.id)}" title="Tirar a etiqueta novo">Visto</button>`:''}<button data-merge="${esc(p.id)}" title="Juntar com outro jogador (duplicado)">Juntar com…</button>${p.username?`<button data-reset="${esc(p.id)}" title="Apaga o utilizador e o código; o jogador pode criar a conta outra vez">Repor código</button>`:''}<button data-del="${esc(p.id)}">Apagar</button>`;
+    return `<tr${p.isNew?' class="pl-new"':''}><td><div style="display:flex;gap:8px;align-items:center">${avatar(p.id,p.name)}<input data-id="${esc(p.id)}" data-f="name" value="${esc(p.name)}" aria-label="Nome">${p.isNew?'<span class="tag">novo</span>':''}</div></td><td><input data-id="${esc(p.id)}" data-f="phone" value="${esc(p.phone)}" aria-label="Telemóvel"></td><td>${p.username?'@'+esc(p.username):'<span class="muted">—</span>'}</td><td><input type="checkbox" style="width:22px;min-height:22px" data-id="${esc(p.id)}" data-f="active" ${p.active!==false?'checked':''} aria-label="Ativo"></td><td><span class="mini" style="flex-wrap:wrap">${acts}</span>${S.merging===p.id?'<p class="muted" style="margin:6px 0 0;font-size:13px">As presenças, pagamentos e saldo de '+esc(p.name)+' passam para o jogador escolhido, e '+esc(p.name)+' é apagado.</p>':''}</td></tr>`};
+  const pOrd=[...ps].sort((a,b)=>(b.isNew?1:0)-(a.isNew?1:0));
+  if(!typing)$('#pTable').innerHTML=`<thead><tr><th>Nome</th><th>Telemóvel</th><th>Conta</th><th>Ativo</th><th>Ações</th></tr></thead><tbody>`+
+    (ps.length?pOrd.map(pRow).join(''):'<tr><td colspan="5" class="muted">Adiciona os jogadores do grupo acima.</td></tr>')+'</tbody>';
+  renderPlaces();
   const pv=$('#payP').value;$('#payP').innerHTML='<option value="">Escolhe…</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#payP').value=pv;
   if(!$('#payD').value)$('#payD').value=today();
   const fv=$('#payF').value;$('#payF').innerHTML='<option value="">Todos os jogadores</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#payF').value=S.payF||fv||'';
@@ -789,6 +956,19 @@ function renderAdmin(){
   $('#bTable').innerHTML=`<thead><tr><th>Jogador</th><th class="num">Jogos</th><th class="num">Cobrado</th><th class="num">Pago</th><th class="num">Saldo</th><th></th></tr></thead><tbody>`+
     (bs.length?bs.map(o=>`<tr><td>${esc(o.p.name)}</td><td class="num">${o.games}</td><td class="num">${eur(o.charged)}</td><td class="num">${eur(o.paid)}</td><td class="num ${o.bal<0?'neg':o.bal>0?'pos':''}">${eur(o.bal)}</td><td><span class="mini"><button data-see="${esc(o.p.id)}">Ver pagamentos</button><button data-pay="${esc(o.p.id)}" data-v="${o.bal<0?-o.bal:''}">Registar pagamento</button></span></td></tr>`).join(''):'<tr><td colspan="6" class="muted">Sem jogadores.</td></tr>')+'</tbody>';
 }
+function renderPlaces(){
+  $('#placeList').innerHTML=S.places.map(x=>`<option value="${esc(x.name)}">`).join('');
+  const ae=document.activeElement;if(ae&&ae.closest('#plTable')&&ae.matches('input'))return;
+  const row=(x,isNew)=>`<tr${isNew?' class="pl-new"':''} data-plid="${isNew?'':esc(x.id)}"><td><input data-pf="name" maxlength="60" value="${esc(x.name||'')}" placeholder="${isNew?'Novo local':''}" aria-label="Nome do local"></td><td><input data-pf="map" maxlength="500" value="${esc(x.map||'')}" placeholder="https://maps.app.goo.gl/…" aria-label="Link do mapa"></td><td><input data-pf="rent" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(x.rent||'')}" style="max-width:120px" aria-label="Aluguer por hora"></td><td><span class="mini">${isNew?'<button class="pri" data-pls="1">Adicionar</button>':'<button data-pls="1">Guardar</button><button data-pld="1">Apagar</button>'}</span></td></tr>`;
+  $('#plTable').innerHTML=`<thead><tr><th>Local</th><th>Link do mapa</th><th>Aluguer/hora (€)</th><th>Ações</th></tr></thead><tbody>`+
+    [...S.places].sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt')).map(x=>row(x,false)).join('')+row({},true)+'</tbody>';
+}
+$('#plTable').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tr=b.closest('tr'),id=tr.dataset.plid;
+  if(b.dataset.pld){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar?';return}admin('deletePlace',{id},'Local apagado.');return}
+  if(b.dataset.pls){const v=k=>tr.querySelector(`[data-pf=${k}]`).value.trim();const d={id:id||undefined,name:v('name'),map:v('map'),rent:+v('rent')||0};
+    if(!d.name){msg('Escreve o nome do local.');return}
+    if(d.map&&!/^https:[/][/]/.test(d.map)){msg('O link do mapa tem de começar por https:\/\/');return}
+    b.blur();admin('savePlace',d,id?'Local guardado.':'Local adicionado.')}});
 const METHODS=['MB Way','Dinheiro','Transferência','Acerto','Saldo inicial','Outro'];
 function renderPays(){
   const f=S.payF||'';
