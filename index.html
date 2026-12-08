@@ -90,17 +90,25 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
 </header>
 
 <style>
-.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.lists{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media(min-width:620px){.lists{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:960px){.lists{grid-template-columns:minmax(0,1.8fr) repeat(var(--k,3),minmax(0,1fr))}}
 .col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .col h2{font-size:24px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .col h2 span{font-size:18px;color:var(--mut)}
-.col ol,.col ul{margin:10px 0 0;padding-left:1.6em}.col ul{list-style:none;padding:0}
-.col li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.col ol li{display:list-item}.col li:last-child{border:0}
+.col ol,.col ul{margin:10px 0 0;padding:0;list-style:none}
+.col li{padding:8px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:22px 22px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:46px}
+.col ul li{grid-template-columns:22px minmax(0,1fr) auto}.col ul li .n{display:none}
+.col li:last-child{border:0}
+.col li .n{color:var(--mut);font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.col li .who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.col li .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.col li .slot{width:22px;height:22px}
 .col .empty{color:var(--mut);font-size:15px;margin-top:10px}
 .tag{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;background:var(--acc);color:#1a0d00}
 .mini{display:inline-flex;gap:4px;margin-left:auto}.mini button{min-height:32px;padding:0 8px;font-size:13px;border-radius:8px}
-.col ol li .mini{float:right}
+.col li .mini{margin:0;flex-wrap:nowrap}.col li .mini button{min-height:30px;padding:0 9px}
+.lists .legend{grid-column:1/-1}
 .share{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
 .btn-wa{background:#1f6e3c;color:#fff;border:0;display:inline-flex;align-items:center;padding:0 18px;min-height:44px;border-radius:10px;font-weight:600;text-decoration:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
@@ -343,9 +351,9 @@ $('#lists').addEventListener('click',e=>{
 });
 
 /* ---------- render público ---------- */
-function rowActions(key,isGuest){
+function rowActions(key,isGuest,st){
   if(!S.owner)return'';
-  return `<span class="mini">${isGuest?`<button data-k="${esc(key)}" data-s="promote">+ Jogador</button>`:''}<button data-k="${esc(key)}" data-s="yes" aria-label="Marcar que vai">Vai</button><button data-k="${esc(key)}" data-s="no" aria-label="Marcar que não vai">Não</button><button data-k="${esc(key)}" data-s="clear" aria-label="Limpar resposta">×</button></span>`;
+  return `<span class="mini">${isGuest?`<button data-k="${esc(key)}" data-s="promote" title="Adicionar aos jogadores">+ Jogador</button>`:''}${st!=='yes'?`<button data-k="${esc(key)}" data-s="yes" aria-label="Marcar que vai">Vai</button>`:''}${st!=='no'?`<button data-k="${esc(key)}" data-s="no" aria-label="Marcar que não vai">Não</button>`:''}<button data-k="${esc(key)}" data-s="clear" aria-label="Limpar resposta" title="Limpar resposta">×</button></span>`;
 }
 const durTxt=g=>(+g.dur||1)+(+g.dur===2?' horas':' hora');
 /* saldo depois deste jogo: positivo = crédito que sobra, negativo = valor a pagar */
@@ -356,22 +364,22 @@ function proj(bal,price){
   return{after,txt:'A pagar: '+eur(-after)+extra+'.',short:'paga '+eur(-after),cls:'neg'};
 }
 let BAL={};
-function li(r){const isG=!r.playerId;const key=isG?String(r.id).split('__')[1]:r.playerId;
-  const g=curGame();let due='',pay='';
+function li(r,i){const isG=!r.playerId;const key=isG?String(r.id).split('__')[1]:r.playerId;
+  const g=curGame();let due='',pay='<span class="slot"></span>';
   if(r.status==='yes'&&!isG&&r.paid!==undefined){
     const t=r.paid?'Pago':'Por pagar';
     pay=S.owner?`<button class="pay${r.paid?' ok':''}" data-pay="${esc(r.playerId)}" title="${t}: registar pagamento" aria-label="${t}: registar pagamento de ${esc(rname(r))}">€</button>`:`<span class="pay${r.paid?' ok':''}" title="${t}" aria-label="${t}">€</span>`;
   }
-  if(S.owner&&!isG&&g&&g.status!=='closed'&&r.status==='yes'&&+g.pp){const pr=proj(BAL[r.playerId]||0,g.pp);due=` <span class="due ${pr.cls}">${esc(pr.short)}</span>`}
-  return `<li>${pay}${esc(rname(r))}${isG?' <span class="tag">novo</span>':''}${due}${rowActions(key,isG)}</li>`}
-function col(title,items,ordered,empty){
-  return `<div class="col"><h2>${title}<span>${items.length}</span></h2>${items.length?`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`:`<p class="empty">${empty}</p>`}</div>`;
+  if(S.owner&&!isG&&g&&g.status!=='closed'&&r.status==='yes'&&+g.pp){const pr=proj(BAL[r.playerId]||0,g.pp);due=`<span class="due ${pr.cls}">${esc(pr.short)}</span>`}
+  return `<li><span class="n">${(i??0)+1}.</span>${pay}<span class="who"><span class="nm">${esc(rname(r))}</span>${isG?'<span class="tag">novo</span>':''}${due}</span>${rowActions(key,isG,r.status)}</li>`}
+function col(title,items,ordered,empty,cls){
+  return `<div class="col${cls?' '+cls:''}"><h2>${title}<span>${items.length}</span></h2>${items.length?`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`:`<p class="empty">${empty}</p>`}</div>`;
 }
 function shareText(g,L){
   const c=S.cfg,lines=[];
   lines.push(`⚽ *${c.name||'Futebol'}* — ${fdate(g.date)}${g.time?' às '+g.time:''} (${durTxt(g)})`);
   if(g.place)lines.push('📍 '+g.place);
-  if(+g.total)lines.push('💶 Campo '+eur(g.total)+' · '+eur(g.pp)+' por jogador'+(L.inn.length<(+g.min||0)?' (baixa se vierem mais)':''));
+  if(+g.total){const bs=Math.max(L.inn.length,+g.min||0,1);lines.push('💶 '+eur(g.pp)+' por jogador ('+bs+' jogadores)')}
   else if(+g.pp)lines.push('💶 '+eur(g.pp)+' por jogador');
   lines.push('',`📋 Confirmados (${L.inn.length}${L.max?'/'+L.max:''}):`);
   L.inn.forEach((r,i)=>lines.push(`${i+1}. ${rname(r)}${r.paid?' ✅':''}`));
@@ -404,7 +412,8 @@ function renderPublic(){
   $('#when').textContent=fdate(g.date)+(g.time?' · '+g.time:'');
   const short=L.inn.length<(+g.min||0);
   const lc=$('#loc');lc.hidden=!g.place;if(g.place){lc.querySelector('span').textContent=g.place;lc.href='https:\/\/www.google.com/maps/search/?api=1&query='+encodeURIComponent(g.place);lc.title='Abrir no Google Maps'}
-  $('#where').textContent=[durTxt(g),+g.total?'Campo '+eur(g.total):'',+g.pp?eur(g.pp)+' por jogador'+(short&&+g.total?' (baixa se vierem mais)':''):'',g.status==='closed'?'Jogo fechado':''].filter(Boolean).join(' · ');
+  const basis=(+g.total?Math.max(L.inn.length,+g.min||0,1):0);
+  $('#where').textContent=[durTxt(g),+g.pp?eur(g.pp)+' por jogador'+(basis?` (${basis} jogadores)`:''):'',g.status==='closed'?'Jogo fechado':''].filter(Boolean).join(' · ');
   const n=L.max||Math.max(L.inn.length,10),paidN=L.inn.filter(r=>r.paid).length;
   $('#bibs').innerHTML=Array.from({length:n},(_,i)=>{const r=L.inn[i];return `<span class="bib${r?' on':''}${r&&r.paid?' paid':''}" title="${r?esc(rname(r))+(r.paid?' · pago':' · por pagar'):'Lugar livre'}"></span>`}).join('');
   $('#count').textContent=`${L.inn.length}${L.max?' de '+L.max:''} confirmados · ${paidN} pago${paidN===1?'':'s'}${L.wait.length?' · '+L.wait.length+' suplente'+(L.wait.length>1?'s':''):''}${short?' · faltam '+((+g.min)-L.inn.length)+' para o mínimo':''}`;
@@ -419,8 +428,9 @@ function renderPublic(){
   $('#mine').textContent=mt;
   $('#note').textContent='';
   BAL={};if(S.owner)balances().forEach(o=>BAL[o.p.id]=o.bal);
+  $('#lists').style.setProperty('--k',L.wait.length?4:3);
   $('#lists').innerHTML=
-    col('Confirmados',L.inn.map(li),true,'Ainda ninguém confirmou.')+
+    col('Confirmados',L.inn.map(li),true,'Ainda ninguém confirmou.',S.owner?'main':'')+
     (L.wait.length?col('Suplentes',L.wait.map(li),true,''):'')+
     col('Talvez',L.maybe.map(li),false,'—')+
     col('Não vão',L.no.map(li),false,'—')+
