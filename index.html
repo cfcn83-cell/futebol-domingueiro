@@ -472,7 +472,7 @@ function renderPublic(){
   $('#lists').innerHTML=
     col('Confirmados',L.inn.map(li),true,'Ainda ninguém confirmou.',S.owner?'main':'')+
     (L.wait.length?col('Suplentes',L.wait.map(li),true,''):'')+
-    col('Talvez',L.maybe.map(li),false,'—')+
+    col('Talvez (Suplentes)',L.maybe.map(li),false,'—')+
     col('Não vão',L.no.map(li),false,'—')+
     `<button class="col rules" id="rulesBtn" type="button"><h2>Regras</h2><p>${c.rules?'Ao confirmares presença, estás a aceitar as regras do grupo.':(S.owner?'Escreve as regras em Definições.':'Ainda sem regras.')}</p><span class="more">Ver regras →</span></button>`+
     `<p class="legend" style="grid-column:1/-1"><span><span class="pay ok">€</span> pago</span><span><span class="pay">€</span> por pagar</span><span><span class="pay wait">€</span> a confirmar</span>${S.owner?'<span>Carrega no € para registar um pagamento.</span>':''}</p>`;
