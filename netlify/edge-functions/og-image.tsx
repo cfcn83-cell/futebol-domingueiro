@@ -1,0 +1,78 @@
+// Imagem de pré-visualização (WhatsApp, etc.) com os dados atuais do próximo jogo.
+import React from "https://esm.sh/react@18.2.0";
+import { ImageResponse } from "https://deno.land/x/og_edge/mod.ts";
+
+const API = "https://mjfwyldwkgdchaufpsxq.supabase.co/functions/v1/futebol";
+const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const eur = (n: number) => (Math.round((+n || 0) * 100) / 100).toFixed(2).replace(".", ",") + " €";
+
+function lisbonToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon" }).format(new Date());
+}
+function fdate(s: string) {
+  const [y, m, d] = String(s || "").split("-").map(Number);
+  if (!y) return "";
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const w = DIAS[dt.getUTCDay()];
+  return w.charAt(0).toUpperCase() + w.slice(1) + ", " + d + " " + MESES[m - 1];
+}
+
+export default async (req: Request) => {
+  try {
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ fn: "getData", args: ["", ""] }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    const d = j.data;
+    const t = lisbonToday();
+    const open = (d.games || []).filter((g: any) => g.status !== "closed")
+      .sort((a: any, b: any) => String(a.date + a.time).localeCompare(String(b.date + b.time)));
+    const g = open.find((x: any) => x.date >= t) || open[open.length - 1];
+    if (!g) throw new Error("sem jogo");
+    const yes = (d.rsvp || []).filter((x: any) => x.gameId === g.id && x.status === "yes")
+      .sort((a: any, b: any) => (a.at || 0) - (b.at || 0));
+    const max = +g.max || 0;
+    const inn = max ? yes.slice(0, max) : yes;
+    const paid = inn.filter((x: any) => x.paid).length;
+    const slots = max || Math.max(inn.length, 10);
+    const basis = +g.total ? Math.max(inn.length, +g.min || 0, 1) : 0;
+    const dur = (+g.dur || 1) === 2 ? "2 horas" : "1 hora";
+    const price = +g.pp ? eur(g.pp) + " por jogador" + (basis ? ` (${basis} jogadores)` : "") : "";
+    const bibs = Array.from({ length: Math.min(slots, 16) }, (_, i) => {
+      const x = inn[i];
+      const bg = x ? (x.paid ? "#5ee08f" : "#ff7a1a") : "transparent";
+      return (
+        <div key={i} style={{ display: "flex", width: 46, height: 56, borderRadius: 9, marginRight: 12, background: bg,
+          border: x ? `4px solid ${bg}` : "4px solid rgba(255,255,255,.55)" }} />
+      );
+    });
+    const short = +g.min && inn.length < +g.min ? ` · faltam ${+g.min - inn.length}` : "";
+    return new ImageResponse(
+      (
+        <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: "56px 72px",
+          background: "linear-gradient(90deg,#1d3d2b 0%,#21432f 100%)", color: "#fff", fontFamily: "sans-serif" }}>
+          <div style={{ display: "flex", fontSize: 32, opacity: 0.85 }}>{d.cfg?.name || "Futebol Domingueiro"}</div>
+          <div style={{ display: "flex", fontSize: 84, fontWeight: 800, marginTop: 8, lineHeight: 1.05 }}>
+            {fdate(g.date)}{g.time ? " · " + g.time : ""}
+          </div>
+          {g.place ? (
+            <div style={{ display: "flex", alignItems: "center", fontSize: 40, marginTop: 18 }}>
+              <div style={{ display: "flex", width: 22, height: 22, borderRadius: 11, background: "#ff7a1a", marginRight: 16 }} />
+              {g.place}
+            </div>
+          ) : null}
+          <div style={{ display: "flex", fontSize: 32, marginTop: 12, opacity: 0.9 }}>{[dur, price].filter(Boolean).join(" · ")}</div>
+          <div style={{ display: "flex", marginTop: 34 }}>{bibs}</div>
+          <div style={{ display: "flex", fontSize: 40, fontWeight: 800, marginTop: 26 }}>
+            {`${inn.length}${max ? " de " + max : ""} confirmados · ${paid} pago${paid === 1 ? "" : "s"}${short}`}
+          </div>
+        </div>
+      ),
+      { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=60" } },
+    );
+  } catch (_e) {
+    return Response.redirect(new URL("/thumb.png", req.url).toString(), 302);
+  }
+};
+
+export const config = { path: "/og.png" };

@@ -387,7 +387,7 @@ function shareText(g,L){
   if(L.wait.length)lines.push('','🔁 Suplentes:',...L.wait.map((r,i)=>`${i+1}. ${rname(r)}`));
   if(L.maybe.length)lines.push('','❓ Talvez: '+L.maybe.map(rname).join(', '));
   if(L.no.length)lines.push('','❌ Não vão: '+L.no.map(rname).join(', '));
-  if(c.link)lines.push('','👉 Marca aqui se vais:',c.link);
+  if(c.link)lines.push('','👉 Marca aqui se vais:',c.link+(/netlify\.app/.test(c.link)?(c.link.includes('?')?'&':'?')+'v='+Date.now().toString(36):''));
   return lines.join('\n');
 }
 async function copy(text){
