@@ -122,6 +122,7 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
 .col li:last-child{border:0}
 .col li .n{color:var(--mut);font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
 .col li .who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.col li.unpaid .n,.col li.unpaid .who{opacity:.55}.col li .tag.up{background:transparent;color:inherit;border:1px dashed currentColor;font-weight:600}
 .col li .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .col li .slot{width:22px;height:22px}
 .col .empty{color:var(--mut);font-size:15px;margin-top:10px}
@@ -471,10 +472,14 @@ function li(r,i){const isG=!r.playerId;const key=isG?String(r.id).split('__')[1]
     const t=r.paid?'Pago':r.pending?'A confirmar':'Por pagar',pc=r.paid?' ok':r.pending?' wait':'';
     pay=S.owner?`<button class="pay${pc}" data-pay="${esc(r.playerId)}" title="${t}: registar pagamento" aria-label="${t}: registar pagamento de ${esc(rname(r))}">€</button>`:`<span class="pay${pc}" title="${t}" aria-label="${t}">€</span>`;
   }
-  if(S.owner&&!isG&&g&&g.status!=='closed'&&r.status==='yes'&&+g.pp){const pr=proj(BAL[r.playerId]||0,g.pp);due=`<span class="due ${pr.cls}">${esc(pr.short)}</span>`}
-  return `<li><span class="n">${(i??0)+1}.</span>${pay}<span class="who">${avatar(r.playerId,rname(r))}<span class="nm">${esc(rname(r))}</span>${isG?'<span class="tag">novo</span>':''}${due}</span>${rowActions(key,isG,r.status)}</li>`}
-function col(title,items,ordered,empty,cls){
-  return `<div class="col${cls?' '+cls:''}"><h2>${title}<span>${items.length}</span></h2>${items.length?`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`:`<p class="empty">${empty}</p>`}</div>`;
+  if(S.owner&&!isG&&g&&g.status!=='closed'&&r.status==='yes'&&+g.pp){
+    if(r.due!==undefined)due=r.due>0.004?`<span class="due neg">paga ${esc(eur(r.due))}</span>`:'';
+    else{const pr=proj(BAL[r.playerId]||0,g.pp);due=`<span class="due ${pr.cls}">${esc(pr.short)}</span>`}}
+  const up=r.status==='yes'&&g&&g.status!=='closed'&&!r.paid&&!r.pending;
+  const tag=r.status==='yes'&&g&&g.status!=='closed'&&!r.paid?`<span class="tag up">${r.pending?'a confirmar':'por pagar'}</span>`:'';
+  return `<li${up?' class="unpaid"':''}><span class="n">${(i??0)+1}.</span>${pay}<span class="who">${avatar(r.playerId,rname(r))}<span class="nm">${esc(rname(r))}</span>${isG?'<span class="tag">novo</span>':''}${tag}${due}</span>${rowActions(key,isG,r.status)}</li>`}
+function col(title,items,ordered,empty,cls,cnt){
+  return `<div class="col${cls?' '+cls:''}"><h2>${title}<span>${cnt??items.length}</span></h2>${items.length?`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`:`<p class="empty">${empty}</p>`}</div>`;
 }
 function shareText(g,L,withList){
   const c=S.cfg,lines=[];
@@ -482,9 +487,12 @@ function shareText(g,L,withList){
   if(g.place)lines.push('📍 '+g.place);
   if(+g.total){const bs=Math.max(L.inn.length,+g.min||0,1);lines.push('💶 '+eur(g.pp)+' por jogador ('+bs+' jogadores)')}
   else if(+g.pp)lines.push('💶 '+eur(g.pp)+' por jogador');
+  {const pN=L.inn.filter(r=>r.paid).length,uN=L.inn.length-pN;
+   lines.push('✅ '+pN+(L.max?'/'+L.max:'')+' confirmado'+(pN===1?'':'s')+(uN?' (+'+uN+' por pagar)':''));
+   const sN=L.wait.length+L.maybe.length;if(sN)lines.push('🔁 '+sN+' suplente'+(sN===1?'':'s'))}
   if(withList){
   lines.push('',`📋 Confirmados (${L.inn.length}${L.max?'/'+L.max:''}):`);
-  L.inn.forEach((r,i)=>lines.push(`${i+1}. ${rname(r)}${r.paid?' ✅':''}`));
+  L.inn.forEach((r,i)=>lines.push(`${i+1}. ${rname(r)}${r.paid?' ✅':' (por pagar)'}`));
   if(L.max&&L.inn.length<L.max)for(let i=L.inn.length;i<L.max;i++)lines.push(`${i+1}.`);
   if(L.wait.length)lines.push('','🔁 Suplentes:',...L.wait.map((r,i)=>`${i+1}. ${rname(r)}`));
   if(L.maybe.length)lines.push('','❓ Talvez: '+L.maybe.map(rname).join(', '));
@@ -531,7 +539,8 @@ function renderPublic(){
   const n=L.max||Math.max(L.inn.length,10),paidN=L.inn.filter(r=>r.paid).length;
   $('#bibs').innerHTML=Array.from({length:n},(_,i)=>{const r=L.inn[i],ph=r&&r.playerId&&(S.players.find(p=>p.id===r.playerId)||{}).photo;return `<span class="bib${r?' on':''}${r&&r.paid?' paid':''}" title="${r?esc(rname(r))+(r.paid?' · pago':' · por pagar'):'Lugar livre'}">${ph?`<img src="${esc(ph)}" alt="">`:''}</span>`}).join('');
   const subsN=L.maybe;$('#subs').hidden=!subsN.length;$('#subBibs').innerHTML=subsN.map(r=>`<span class="bib" title="${esc(rname(r))} · talvez"></span>`).join('');
-  $('#count').textContent=`${L.inn.length}${L.max?' de '+L.max:''} confirmados · ${paidN} pago${paidN===1?'':'s'}${L.wait.length?' · '+L.wait.length+' suplente'+(L.wait.length>1?'s':''):''}${short?' · faltam '+((+g.min)-L.inn.length)+' para o mínimo':''}`;
+  const upN=L.inn.length-paidN;
+  $('#count').textContent=(g.status==='closed'?`${L.inn.length}${L.max?' de '+L.max:''} jogaram`:`${paidN}${L.max?' de '+L.max:''} confirmado${paidN===1?'':'s'}${upN?' (+'+upN+' por pagar)':''}`)+`${L.wait.length?' · '+L.wait.length+' suplente'+(L.wait.length>1?'s':''):''}${short?' · faltam '+((+g.min)-L.inn.length)+' para o mínimo':''}`;
   const mine=S.rsvp.find(r=>r.id===g.id+'__'+S.me);
   $$('#rsBtns button').forEach(b=>{b.classList.toggle('sel',!!mine&&mine.status===b.dataset.s);b.disabled=g.status==='closed'});
   let mt='';
@@ -549,7 +558,7 @@ function renderPublic(){
   BAL={};if(S.owner)balances().forEach(o=>BAL[o.p.id]=o.bal);
   $('#lists').style.setProperty('--k',L.wait.length?4:3);
   $('#lists').innerHTML=
-    col('Confirmados',L.inn.map(li),true,'Ainda ninguém confirmou.',S.owner?'main':'')+
+    col('Confirmados',L.inn.map(li),true,'Ainda ninguém confirmou.',S.owner?'main':'',g.status==='closed'?undefined:L.inn.filter(r=>r.paid).length+(L.inn.some(r=>!r.paid)?' +'+L.inn.filter(r=>!r.paid).length:''))+
     (L.wait.length?col('Suplentes',L.wait.map(li),true,''):'')+
     col('Talvez (Suplentes)',L.maybe.map(li),false,'—')+
     col('Não vão',L.no.map(li),false,'—')+

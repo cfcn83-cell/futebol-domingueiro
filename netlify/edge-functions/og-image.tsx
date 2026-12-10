@@ -54,6 +54,7 @@ export default async (req: Request) => {
     const max = +g.max || 0;
     const inn = max ? yes.slice(0, max) : yes;
     const paid = inn.filter((x: any) => x.paid).length;
+    const subsN = (max ? yes.length - inn.length : 0) + (d.rsvp || []).filter((x: any) => x.gameId === g.id && x.status === "maybe").length;
     const slots = max || Math.max(inn.length, 10);
     const basis = +g.total ? Math.max(inn.length, +g.min || 0, 1) : 0;
     const dur = (+g.dur || 1) === 2 ? "2 horas" : "1 hora";
@@ -87,8 +88,8 @@ export default async (req: Request) => {
           ) : null}
           <div style={{ display: "flex", fontSize: 32, marginTop: 12, opacity: 0.9 }}>{[dur, price].filter(Boolean).join(" · ")}</div>
           <div style={{ display: "flex", marginTop: 34 }}>{bibs}</div>
-          <div style={{ display: "flex", fontFamily: TITLE, fontSize: 48, fontWeight: 700, marginTop: 26 }}>
-            {`${inn.length}${max ? " de " + max : ""} confirmados · ${paid} pago${paid === 1 ? "" : "s"}${short}`}
+          <div style={{ display: "flex", fontFamily: TITLE, fontSize: 44, fontWeight: 700, marginTop: 26 }}>
+            {`${paid}${max ? " de " + max : ""} confirmado${paid === 1 ? "" : "s"}${inn.length > paid ? " (+" + (inn.length - paid) + " por pagar)" : ""}${subsN ? " · " + subsN + " suplente" + (subsN === 1 ? "" : "s") : ""}`}
           </div>
         </div>
       ),
