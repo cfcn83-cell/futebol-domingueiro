@@ -651,7 +651,7 @@ $('#payBody').addEventListener('click',async e=>{
   const a=b.dataset.p,g=curGame();
   if(a==='close'){closePay();return}
   if(a==='add'){const n=confirmedRows(g).map(r=>r.playerId).find(id=>!PAY.ids.includes(id));if(n){PAY.custom=null;PAY.ids.push(n);renderPay()}return}
-  if(a==='later'){PAY.done=`Combinado. Lembra-te: o pagamento deve ser feito até ao final de ${eveTxt(g)}, véspera do jogo.`;renderPay();return}
+  if(a==='later'){PAY.done=`Combinado. Lembra-te: o pagamento deve ser feito até às 17h de ${eveTxt(g)}, véspera do jogo. Se não for feito até lá, o teu lugar passa para o primeiro suplente.`;renderPay();return}
   if(a==='paid'){const m=$('#pyMethod')?.value||'';
     const cu=PAY.custom,tot=PAY.ids.reduce((s,id)=>s+dueOf(g,PAY.payer,id),0);
     if((cu!=null&&!(cu>0))||(cu==null&&tot<=0)){msg('Escreve o valor que enviaste.');$('#pyAmt')?.focus();return}
