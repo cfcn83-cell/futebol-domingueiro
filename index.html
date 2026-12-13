@@ -122,7 +122,7 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
 .col li:last-child{border:0}
 .col li .n{color:var(--mut);font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
 .col li .who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
-.col li.unpaid .n,.col li.unpaid .who{opacity:.55}.col li .tag.up{background:transparent;color:inherit;border:1px dashed currentColor;font-weight:600}
+.col li.unpaid .n,.col li.unpaid .who{opacity:.55}.col li.noshow .nm{text-decoration:line-through}.col li .tag.ns{background:#c62828;color:#fff;border:0}.mini button.wa{background:#1fa855;color:#fff;border-color:#1fa855}.col li .tag.up{background:transparent;color:inherit;border:1px dashed currentColor;font-weight:600}
 .col li .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .col li .slot{width:22px;height:22px}
 .col .empty{color:var(--mut);font-size:15px;margin-top:10px}
@@ -336,7 +336,9 @@ const pd=s=>{const[y,m,d]=String(s||'').split('-').map(Number);return new Date(y
 const fdate=s=>s?pd(s).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'}):'';
 const sdate=s=>s?pd(s).toLocaleDateString('pt-PT',{weekday:'short',day:'numeric',month:'short'}):'';
 const GROUP='futebol-domingueiro';
+const PAGAR=new URLSearchParams(location.search).get('pagar')||'';
 const S={cfg:{},players:[],games:[],pays:[],rsvp:[],places:[],owner:false,myBal:null,sel:new URLSearchParams(location.search).get('j')||null,me:ls('fut.me')||'',pin:ls('fut.pin')||'',token:ls('fut.tok')||'',session:null,busy:false,first:true};
+if(PAGAR&&!S.token&&/^[A-Za-z0-9_-]+$/.test(PAGAR)){S.me=PAGAR;ls('fut.me',PAGAR)}
 const toastEl=$('#toast');let tt;
 function msg(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),3500)}
 const pname=id=>(S.players.find(p=>p.id===id)||{}).name||'(removido)';
@@ -362,7 +364,8 @@ function apply(d){
   S.owner=!!d.admin;fillCfgForms();render();
 }
 async function load(){
-  try{apply(await call('getData',S.pin,S.me))}
+  const first=S.first;
+  try{apply(await call('getData',S.pin,S.me));if(first&&PAGAR&&S.players.some(p=>p.id===PAGAR))openDebtPay(PAGAR)}
   catch(e){if(S.first){$('#when').textContent='Não foi possível carregar';$('#where').textContent=e.message||String(e)}}
   S.first=false;
 }
@@ -452,10 +455,47 @@ $('#lists').addEventListener('click',e=>{
   setStatus(g,key,s==='clear'?null:s,r?r.name:'');
 });
 
+$('#lists').addEventListener('click',e=>{const b=e.target.closest('button[data-ns]');if(!b||!S.owner)return;const g=curGame();if(!g)return;
+  const v=b.dataset.v==='1';admin('setNoShow',{id:g.id+'__'+b.dataset.ns,v},v?'Marcado como falta. O jogo continua a ser cobrado.':'Falta retirada.')});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-wa]');if(b)sendDebt(b.dataset.wa)});
+
+/* ---------- dívidas: detalhe, mensagem de WhatsApp e link para pagar ---------- */
+const r2c=x=>Math.round((+x||0)*100)/100;
+const gLabel=g=>sdate(g.date)+(g.place?' ('+g.place+')':'');
+function debtInfo(pid){
+  const b=S.owner?(BAL[pid]||0):(pid===S.me&&S.myBal!=null?S.myBal:0);
+  const open=openGames().map(g=>({g,r:S.rsvp.find(r=>r.id===g.id+'__'+pid)})).filter(x=>x.r&&x.r.status==='yes'&&x.r.due!==undefined);
+  const old=open.length?open.reduce((s,x)=>s+(+x.r.debt||0),0):Math.max(0,-b);
+  const lines=[];let rem=r2c(old);
+  S.games.filter(g=>g.status==='closed'&&g.charges&&+g.charges[pid]>0).sort((a,c)=>String(c.date).localeCompare(String(a.date)))
+    .forEach(g=>{if(rem<=0.004)return;const a=r2c(Math.min(+g.charges[pid],rem));lines.unshift({label:gLabel(g),amt:a});rem=r2c(rem-a)});
+  if(rem>0.004)lines.unshift({label:S.owner?'Saldo anterior':'Jogos anteriores',amt:rem});
+  open.forEach(x=>{const a=r2c(x.r.due-(+x.r.debt||0));if(a>0.004)lines.push({label:gLabel(x.g)+(x.g.status!=='closed'?' · próximo jogo':''),amt:a})});
+  return{total:r2c(lines.reduce((s,l)=>s+l.amt,0)),lines};
+}
+function waNum(v){let d=String(v||'').replace(/[^0-9]/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===9&&/^[239]/.test(d))d='351'+d;return d.length>=11?d:''}
+function payLink(pid){let u=S.cfg.link||location.origin+location.pathname;u=u.replace(/[?#].*$/,'');return u+'?pagar='+encodeURIComponent(pid)}
+function sendDebt(pid){
+  const p=S.players.find(x=>x.id===pid);if(!p)return;const d=debtInfo(pid);
+  if(d.total<=0.004){msg(p.name+' não tem nada em dívida.');return}
+  const txt=`Olá ${String(p.name).split(' ')[0]}! 👋\n\nTens *${eur(d.total)}* em dívida no ${S.cfg.name||'Futebol Domingueiro'}:\n`+d.lines.map(l=>`• ${l.label}: ${eur(l.amt)}`).join('\n')+`\n\nPodes pagar aqui:\n${payLink(pid)}\n\nObrigado! ⚽`;
+  const n=waNum(p.phone);
+  window.open((n?'https:\/\/wa.me/'+n:'https:\/\/wa.me/')+'?text='+encodeURIComponent(txt),'_blank','noopener');
+  if(!n)msg('Sem telemóvel de '+p.name+': escolhe o contacto no WhatsApp (ou acrescenta o número em Jogadores).');
+}
+function openDebtPay(pid){
+  const g=curGame()||[...S.games].sort((a,c)=>String(c.date).localeCompare(String(a.date)))[0];
+  if(!g){msg('Ainda não há jogos.');return}
+  PAY={ctx:'debt',payer:pid,ids:[pid],done:false,custom:null,gid:g.id};renderPay();$('#payModal').hidden=false;
+}
+const payGame=()=>PAY&&PAY.gid?S.games.find(x=>x.id===PAY.gid):curGame();
+
 /* ---------- render público ---------- */
-function rowActions(key,isGuest,st){
+function rowActions(key,isGuest,st,r){
   if(!S.owner)return'';
-  return `<span class="mini">${isGuest?`<button data-k="${esc(key)}" data-s="promote" title="Adicionar aos jogadores">+ Jogador</button>`:''}${st!=='yes'?`<button data-k="${esc(key)}" data-s="yes" aria-label="Marcar que vai">Vai</button>`:''}${st!=='no'?`<button data-k="${esc(key)}" data-s="no" aria-label="Marcar que não vai">Não</button>`:''}<button data-k="${esc(key)}" data-s="clear" aria-label="Limpar resposta" title="Limpar resposta">×</button></span>`;
+  const ns=!isGuest&&st==='yes'?`<button data-ns="${esc(key)}" data-v="${r&&r.noShow?0:1}" title="${r&&r.noShow?'Retirar a falta':'Confirmou mas não apareceu (continua a pagar)'}">${r&&r.noShow?'Veio afinal':'Faltou'}</button>`:'';
+  const wa=!isGuest&&S.players.some(p=>p.id===key)&&debtInfo(key).total>0.004?`<button class="wa" data-wa="${esc(key)}" title="Enviar o valor em dívida por WhatsApp">WhatsApp</button>`:'';
+  return `<span class="mini">${wa}${ns}${isGuest?`<button data-k="${esc(key)}" data-s="promote" title="Adicionar aos jogadores">+ Jogador</button>`:''}${st!=='yes'?`<button data-k="${esc(key)}" data-s="yes" aria-label="Marcar que vai">Vai</button>`:''}${st!=='no'?`<button data-k="${esc(key)}" data-s="no" aria-label="Marcar que não vai">Não</button>`:''}<button data-k="${esc(key)}" data-s="clear" aria-label="Limpar resposta" title="Limpar resposta">×</button></span>`;
 }
 const durTxt=g=>(+g.dur||1)+(+g.dur===2?' horas':' hora');
 /* saldo depois deste jogo: positivo = crédito que sobra, negativo = valor a pagar */
@@ -477,7 +517,8 @@ function li(r,i){const isG=!r.playerId;const key=isG?String(r.id).split('__')[1]
     else{const pr=proj(BAL[r.playerId]||0,g.pp);due=`<span class="due ${pr.cls}">${esc(pr.short)}</span>`}}
   const up=r.status==='yes'&&g&&g.status!=='closed'&&!r.paid&&!r.pending;
   const tag=r.status==='yes'&&g&&g.status!=='closed'&&!r.paid?`<span class="tag up">${r.pending?'a confirmar':'por pagar'}</span>`:'';
-  return `<li${up?' class="unpaid"':''}><span class="n">${(i??0)+1}.</span>${pay}<span class="who">${avatar(r.playerId,rname(r))}<span class="nm">${esc(rname(r))}</span>${isG?'<span class="tag">novo</span>':''}${tag}${due}</span>${rowActions(key,isG,r.status)}</li>`}
+  const cls=[up?'unpaid':'',r.noShow?'noshow':''].filter(Boolean).join(' ');
+  return `<li${cls?` class="${cls}"`:''}><span class="n">${(i??0)+1}.</span>${pay}<span class="who">${avatar(r.playerId,rname(r))}<span class="nm">${esc(rname(r))}</span>${isG?'<span class="tag">novo</span>':''}${r.noShow?'<span class="tag ns">faltou</span>':''}${tag}${due}</span>${rowActions(key,isG,r.status,r)}</li>`}
 function col(title,items,ordered,empty,cls,cnt){
   return `<div class="col${cls?' '+cls:''}"><h2>${title}<span>${cnt??items.length}</span></h2>${items.length?`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`:`<p class="empty">${empty}</p>`}</div>`;
 }
@@ -590,29 +631,31 @@ function openPay(o){
 }
 function closePay(){$('#payModal').hidden=true;PAY=null}
 function renderPay(){
-  const g=curGame(),box=$('#payBody');if(!PAY||!g){closePay();return}
-  const c=S.cfg,conf=confirmedRows(g),names=conf.map(r=>({id:r.playerId,name:rname(r)}));
+  const g=payGame(),box=$('#payBody');if(!PAY||!g){closePay();return}
+  const D=PAY.ctx==='debt'?debtInfo(PAY.payer):null;
+  const c=S.cfg,conf=confirmedRows(g),names=D?[{id:PAY.payer,name:pname(PAY.payer)}]:conf.map(r=>({id:r.playerId,name:rname(r)}));
   const opt=(sel,excl)=>names.filter(n=>n.id===sel||!excl.includes(n.id)).map(n=>`<option value="${esc(n.id)}"${n.id===sel?' selected':''}>${esc(n.name)}</option>`).join('');
   if(PAY.done){box.innerHTML=`<p class="pwarn">${esc(PAY.done)}</p><div class="pacts"><button class="pri" type="button" data-p="close">Fechar</button></div>`;return}
   if(!names.length){box.innerHTML=`<p>Ainda não há jogadores confirmados neste jogo. Marca primeiro que vais.</p><div class="pacts"><button type="button" data-p="close">Fechar</button></div>`;return}
   if(PAY.payer&&!names.some(n=>n.id===PAY.payer))PAY.payer='';
   PAY.ids=PAY.ids.filter(id=>names.some(n=>n.id===id));
   if(PAY.payer&&!PAY.ids.length)PAY.ids=[PAY.payer];
-  const items=PAY.ids.map(id=>({id,amt:dueOf(g,PAY.payer,id)}));
+  const items=D?[{id:PAY.payer,amt:D.total}]:PAY.ids.map(id=>({id,amt:dueOf(g,PAY.payer,id)}));
   const total=Math.round(items.reduce((s,x)=>s+x.amt,0)*100)/100;
   const ms=[];if(c.mbway)ms.push('MB Way');if(c.revolut)ms.push('Revolut');if(c.paypal)ms.push('PayPal');if(c.iban)ms.push('Transferência');
   const pending=PAY.ids.some(id=>{const r=S.rsvp.find(x=>x.gameId===g.id&&x.playerId===id);return r&&r.pending});
   let h='';
+  if(D)h+=D.total>0.004?`<p class="pnote">Olá ${esc(String(pname(PAY.payer)).split(' ')[0])}! Tens <b>${esc(eur(D.total))}</b> em dívida:</p><div class="hist">${D.lines.map(l=>`<div><span>${esc(l.label)}</span><span>${esc(eur(l.amt))}</span></div>`).join('')}</div>`:`<p class="pnote">Olá ${esc(String(pname(PAY.payer)).split(' ')[0])}! Não tens nada em dívida. Se quiseres carregar saldo, escreve abaixo o valor.</p>`;
   if(PAY.ctx==='rsvp')h+=`<p class="pnote">Estás confirmado para ${esc(fdate(g.date))}${g.time?' às '+esc(g.time):''}. Podes pagar já ou mais tarde.</p>`;
   h+=`<label class="f">Quem está a pagar?<select id="pyPayer"><option value="">Escolhe o teu nome</option>${opt(PAY.payer,[])}</select></label>`;
   if(PAY.payer){
-    h+=`<div><p class="pnote" style="margin-bottom:6px">A pagar por:</p>`+items.map((x,i)=>`<div class="prow"><select data-row="${i}" aria-label="Jogador">${opt(x.id,PAY.ids)}</select><b>${x.amt?esc(eur(x.amt)):'já pago'}</b>${PAY.ids.length>1?`<button class="x" type="button" data-rm="${i}" aria-label="Remover">×</button>`:'<span></span>'}</div>`).join('')+`</div>`;
-    if(PAY.ids.length<names.length)h+=`<div><button type="button" data-p="add">+ Adicionar outro jogador</button></div>`;
+    if(!D)h+=`<div><p class="pnote" style="margin-bottom:6px">A pagar por:</p>`+items.map((x,i)=>`<div class="prow"><select data-row="${i}" aria-label="Jogador">${opt(x.id,PAY.ids)}</select><b>${x.amt?esc(eur(x.amt)):'já pago'}</b>${PAY.ids.length>1?`<button class="x" type="button" data-rm="${i}" aria-label="Remover">×</button>`:'<span></span>'}</div>`).join('')+`</div>`;
+    if(!D&&PAY.ids.length<names.length)h+=`<div><button type="button" data-p="add">+ Adicionar outro jogador</button></div>`;
     h+=`<div class="ptotal"><span>Total</span><span>${esc(eur(total))}</span></div>`;
     const amt=PAY.custom!=null?PAY.custom:total;
     h+=`<label class="f">Valor a enviar (€)<input type="number" id="pyAmt" step="0.01" min="0" inputmode="decimal" value="${esc(amt.toFixed(2))}"></label><p class="pnote amtNote">${amt>total?'Os '+esc(eur(amt-total))+' a mais ficam como crédito de '+esc(pname(PAY.payer))+'.':amt<total?'Fica a faltar '+esc(eur(total-amt))+'.':''}</p>`;
     if(pending)h+=`<p class="pwarn">Já há um pagamento a confirmar para ${PAY.ids.length>1?'um destes jogadores':'este jogador'}.</p>`;
-    if(total<=0)h+=`<p class="pnote">Não há nada a pagar neste jogo. Se quiseres carregar saldo, escreve acima o valor que vais enviar: fica como crédito para os próximos jogos.</p>`;
+    if(total<=0&&!D)h+=`<p class="pnote">Não há nada a pagar neste jogo. Se quiseres carregar saldo, escreve acima o valor que vais enviar: fica como crédito para os próximos jogos.</p>`;
     {
       if(!ms.length)h+=`<p class="pwarn">O organizador ainda não indicou formas de pagamento.</p>`;
       else{
@@ -631,8 +674,8 @@ function renderPay(){
 }
 $('#payBody').addEventListener('input',e=>{
   if(!PAY||e.target.id!=='pyAmt')return;
-  const g=curGame(),v=Math.max(0,Math.round((parseFloat(String(e.target.value).replace(',','.'))||0)*100)/100);PAY.custom=v;
-  const total=Math.round(PAY.ids.reduce((s,id)=>s+dueOf(g,PAY.payer,id),0)*100)/100;
+  const g=payGame(),v=Math.max(0,Math.round((parseFloat(String(e.target.value).replace(',','.'))||0)*100)/100);PAY.custom=v;
+  const total=PAY.ctx==='debt'?debtInfo(PAY.payer).total:Math.round(PAY.ids.reduce((s,id)=>s+dueOf(g,PAY.payer,id),0)*100)/100;
   $$('#payBody [data-amt]').forEach(b=>b.dataset.copy=v.toFixed(2).replace('.',','));
   $$('#payBody .amtTxt').forEach(x=>x.textContent=eur(v));
   const pl=$('#ppLink');if(pl)pl.href=ppUrl(S.cfg.paypal,v);
@@ -648,14 +691,16 @@ $('#payBody').addEventListener('click',async e=>{
   if(!PAY)return;const b=e.target.closest('button');if(!b)return;
   if(b.dataset.copy!==undefined){copy(b.dataset.copy);return}
   if(b.dataset.rm!==undefined){PAY.custom=null;PAY.ids.splice(+b.dataset.rm,1);renderPay();return}
-  const a=b.dataset.p,g=curGame();
+  const a=b.dataset.p,g=payGame(),D=PAY.ctx==='debt'?debtInfo(PAY.payer):null;
   if(a==='close'){closePay();return}
   if(a==='add'){const n=confirmedRows(g).map(r=>r.playerId).find(id=>!PAY.ids.includes(id));if(n){PAY.custom=null;PAY.ids.push(n);renderPay()}return}
+  if(a==='later'&&D){PAY.done='Combinado. Não te esqueças de acertar o valor em dívida.';renderPay();return}
   if(a==='later'){PAY.done=`Combinado. Lembra-te: o pagamento deve ser feito até às 17h de ${eveTxt(g)}, véspera do jogo. Se não for feito até lá, o teu lugar passa para o primeiro suplente.`;renderPay();return}
   if(a==='paid'){const m=$('#pyMethod')?.value||'';
-    const cu=PAY.custom,tot=PAY.ids.reduce((s,id)=>s+dueOf(g,PAY.payer,id),0);
+    let cu=PAY.custom;const tot=D?D.total:PAY.ids.reduce((s,id)=>s+dueOf(g,PAY.payer,id),0);
     if((cu!=null&&!(cu>0))||(cu==null&&tot<=0)){msg('Escreve o valor que enviaste.');$('#pyAmt')?.focus();return}
-    if(await act('addClaim',[g.id,PAY.payer,PAY.ids,m,S.pin,S.me,cu])){if(PAY){PAY.done='Obrigado! O organizador vai confirmar o pagamento e o teu colete fica verde.';renderPay()}}}
+    if(D&&cu==null)cu=tot;
+    if(await act('addClaim',[g.id,PAY.payer,D?[]:PAY.ids,m,S.pin,S.me,cu])){if(PAY){PAY.done=D?'Obrigado! O organizador vai confirmar o pagamento e o teu saldo fica atualizado.':'Obrigado! O organizador vai confirmar o pagamento e o teu colete fica verde.';renderPay()}}}
 });
 $('#payModal').addEventListener('click',e=>{if(e.target.id==='payModal')closePay()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#payModal').hidden)closePay()});
@@ -975,7 +1020,7 @@ function renderAdmin(){
   const owed=bs.filter(o=>o.bal<0).reduce((s,o)=>s-o.bal,0),cred=bs.filter(o=>o.bal>0).reduce((s,o)=>s+o.bal,0),paid=bs.reduce((s,o)=>s+o.paid,0);
   $('#kpis').innerHTML=`<div class="kpi">Em dívida<b class="neg">${eur(owed)}</b>${bs.filter(o=>o.bal<0).length} jogadores</div><div class="kpi">Créditos<b class="pos">${eur(cred)}</b>pago adiantado</div><div class="kpi">Total recebido<b>${eur(paid)}</b>${S.pays.length} pagamentos</div>`;
   $('#bTable').innerHTML=`<thead><tr><th>Jogador</th><th class="num">Jogos</th><th class="num">Cobrado</th><th class="num">Pago</th><th class="num">Saldo</th><th></th></tr></thead><tbody>`+
-    (bs.length?bs.map(o=>`<tr><td>${esc(o.p.name)}</td><td class="num">${o.games}</td><td class="num">${eur(o.charged)}</td><td class="num">${eur(o.paid)}</td><td class="num ${o.bal<0?'neg':o.bal>0?'pos':''}">${eur(o.bal)}</td><td><span class="mini"><button data-see="${esc(o.p.id)}">Ver pagamentos</button><button data-pay="${esc(o.p.id)}" data-v="${o.bal<0?-o.bal:''}">Registar pagamento</button></span></td></tr>`).join(''):'<tr><td colspan="6" class="muted">Sem jogadores.</td></tr>')+'</tbody>';
+    (bs.length?bs.map(o=>`<tr><td>${esc(o.p.name)}</td><td class="num">${o.games}</td><td class="num">${eur(o.charged)}</td><td class="num">${eur(o.paid)}</td><td class="num ${o.bal<0?'neg':o.bal>0?'pos':''}">${eur(o.bal)}</td><td><span class="mini"><button data-see="${esc(o.p.id)}">Ver pagamentos</button><button data-pay="${esc(o.p.id)}" data-v="${o.bal<0?-o.bal:''}">Registar pagamento</button>${debtInfo(o.p.id).total>0.004?`<button class="wa" data-wa="${esc(o.p.id)}" title="Enviar o valor em dívida por WhatsApp">WhatsApp</button>`:''}</span></td></tr>`).join(''):'<tr><td colspan="6" class="muted">Sem jogadores.</td></tr>')+'</tbody>';
 }
 function renderPlaces(){
   $('#placeList').innerHTML=S.places.map(x=>`<option value="${esc(x.name)}">`).join('');
