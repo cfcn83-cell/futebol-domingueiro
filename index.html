@@ -126,7 +126,7 @@ details.nj summary{cursor:pointer;margin-top:12px;font-size:15px;text-decoration
 .col li .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:0}
 .col li .tag,.col li .due{white-space:nowrap}
 .col li .tags{display:flex;flex-wrap:wrap;gap:4px 6px;flex-basis:100%}.col li .tags:empty{display:none}
-@media(max-width:760px){.col li.adm{grid-template-columns:22px 22px minmax(0,1fr);row-gap:6px}.col li.adm .mini{grid-column:3;flex-wrap:wrap;justify-self:start}.col li.adm .who{flex-wrap:wrap}}
+@media(max-width:760px){.col li.adm{grid-template-columns:22px 22px minmax(0,1fr);row-gap:6px}.col li.adm .mini{grid-column:3;flex-wrap:wrap;justify-self:start}.col li.adm .who{flex-wrap:wrap}.col ul li.adm{grid-template-columns:22px minmax(0,1fr)}.col ul li.adm .mini{grid-column:2}}
 .kpi.kbtn{text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:0;display:block;width:100%}.kpi.kbtn[aria-pressed=true]{border:2px solid currentColor;padding:13px}.kpi.kbtn small{display:block;font-size:12px;opacity:.75;margin-top:2px}
 .col li .slot{width:22px;height:22px}
 .col .empty{color:var(--mut);font-size:15px;margin-top:10px}
@@ -184,9 +184,9 @@ td .mini{margin:0}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.kpi b{display:block;font:700 clamp(24px,4vw,32px) "Barlow Condensed"}
 .imp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:18px}.imp summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.imp textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 10px;resize:vertical}.imp table{margin-bottom:12px}
 .due{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap;border:1px solid var(--line)}.due.neg{border-color:currentColor}.due.pos{border-color:currentColor}
-.pay{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px/1 Barlow,sans-serif;flex:none;border:2px solid var(--acc);color:var(--acc);background:transparent;padding:0;min-height:0;vertical-align:middle;margin-right:2px}
+.pay{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px/1 Barlow,sans-serif;flex:none;border:2px solid #e5484d;color:#e5484d;background:transparent;padding:0;min-height:0;vertical-align:middle;margin-right:2px}
 .pay.ok{background:#1f9d55;border-color:#1f9d55;color:#fff}
-.pay.wait{border-style:dashed;background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.pay.wait{border-color:#f5c518;color:#1a1400;background:#f5c518}
 .paybtn{width:100%;margin-top:10px;min-height:48px;border:0;border-radius:10px;background:#fff;color:var(--pitch);font-size:17px;font-weight:700}
 .cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--acc);color:#1a0d00;font-size:12px}
 .paysheet{max-width:600px}.paysheet label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
@@ -531,14 +531,23 @@ function li(r,i){const isG=!r.playerId;const key=isG?String(r.id).split('__')[1]
     if(r.due!==undefined)due=r.due>0.004?`<span class="due neg">paga ${esc(eur(r.due))}</span>`:'';
     else{const pr=proj(BAL[r.playerId]||0,g.pp);due=`<span class="due ${pr.cls}">${esc(pr.short)}</span>`}}
   const up=r.status==='yes'&&g&&g.status!=='closed'&&!r.paid&&!r.pending;
-  const tag=r.status==='yes'&&g&&g.status!=='closed'&&!r.paid&&!(S.owner&&due)?`<span class="tag up">${r.pending?'a confirmar':'por pagar'}</span>`:'';
+  const tag='';
   const cls=[up?'unpaid':'',r.noShow?'noshow':''].filter(Boolean).join(' ');
   const cls2=cls+(S.owner?(cls?' ':'')+'adm':'');
   return `<li${cls2?` class="${cls2}"`:''}><span class="n">${(i??0)+1}.</span>${pay}<span class="who">${avatar(r.playerId,rname(r))}<span class="nm">${esc(rname(r))}</span><span class="tags">${isG?'<span class="tag">novo</span>':''}${r.noShow?'<span class="tag ns">faltou</span>':''}${tag}${due}</span></span>${rowActions(key,isG,r.status,r)}</li>`}
 function col(title,items,ordered,empty,cls,cnt){
   return `<div class="col${cls?' '+cls:''}"><h2>${title}<span>${cnt??items.length}</span></h2>${items.length?`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`:`<p class="empty">${empty}</p>`}</div>`;
 }
+function copyText(g,L){
+  const c=S.cfg,lines=[`⚽ *${c.name||'Futebol'}* — ${fdate(g.date)}${g.time?' às '+g.time:''}`];
+  if(g.place)lines.push('📍 '+g.place);
+  lines.push('',`📋 Confirmados (${L.inn.length}${L.max?'/'+L.max:''}):`);
+  const amt=r=>{const v=r.due!==undefined?Math.max(0,r.due-(+r.debt||0)):(+g.pp||0);return v>0.004?' -'+v.toFixed(2).replace('.',',')+'€':''};
+  L.inn.forEach((r,i)=>lines.push(`${i+1}. ${rname(r)} ${r.paid?'✅':(r.pending?'🟡':'🔴')+amt(r)}`));
+  return lines.join('\n');
+}
 function shareText(g,L,withList){
+  if(withList)return copyText(g,L);
   const c=S.cfg,lines=[];
   lines.push(`⚽ *${c.name||'Futebol'}* — ${fdate(g.date)}${g.time?' às '+g.time:''} (${durTxt(g)})`);
   if(g.place)lines.push('📍 '+g.place);
