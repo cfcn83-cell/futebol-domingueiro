@@ -266,6 +266,7 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
     <div id="claimsBox"></div>
     <form class="form" id="fPay">
       <label>Jogador<select id="payP" required></select></label>
+      <label>Associar a<select id="payG"><option value="">Não associar (fica no saldo)</option></select></label>
       <label>Valor (€)<input type="number" id="payA" step="0.01" inputmode="decimal" required></label>
       <label>Data<input type="date" id="payD" required></label>
       <label>Método<select id="payM"><option>MB Way</option><option>Dinheiro</option><option>Transferência</option><option>Acerto</option><option>Outro</option></select></label>
@@ -465,7 +466,9 @@ $('#simBox').addEventListener('click',async e=>{
 $('#lists').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b||!S.owner)return;
   const g=curGame();if(!g)return;const key=b.dataset.k,s=b.dataset.s;
-  if(s==='promote'){admin('promoteGuest',{rsvpId:g.id+'__'+key},'Adicionado aos jogadores.');return}
+  if(s==='promote'){const gr=S.rsvp.find(x=>x.id===g.id+'__'+key),ex=gr&&S.players.find(p=>nn(p.name)===nn(gr.name));
+    if(ex){(async()=>{if(await act('setRsvp',[g.id,ex.id,gr.status,'',S.pin,S.me],'Ligado ao jogador '+ex.name+', que já existia.'))await act('setRsvp',[g.id,key,'','',S.pin,S.me])})();return}
+    admin('promoteGuest',{rsvpId:g.id+'__'+key},'Adicionado aos jogadores.');return}
   const r=S.rsvp.find(r=>r.id===g.id+'__'+key);
   setStatus(g,key,s==='clear'?null:s,r?r.name:'');
 });
@@ -483,9 +486,9 @@ function debtInfo(pid){
   const old=open.length?open.reduce((s,x)=>s+(+x.r.debt||0),0):Math.max(0,-b);
   const lines=[];let rem=r2c(old);
   S.games.filter(g=>g.status==='closed'&&g.charges&&+g.charges[pid]>0).sort((a,c)=>String(c.date).localeCompare(String(a.date)))
-    .forEach(g=>{if(rem<=0.004)return;const a=r2c(Math.min(+g.charges[pid],rem));lines.unshift({label:gLabel(g),amt:a});rem=r2c(rem-a)});
+    .forEach(g=>{if(rem<=0.004)return;const a=r2c(Math.min(+g.charges[pid],rem));lines.unshift({label:gLabel(g),amt:a,gid:g.id});rem=r2c(rem-a)});
   if(rem>0.004)lines.unshift({label:S.owner?'Saldo anterior':'Jogos anteriores',amt:rem});
-  open.forEach(x=>{const a=r2c(x.r.due-(+x.r.debt||0));if(a>0.004)lines.push({label:gLabel(x.g)+(x.g.status!=='closed'?' · próximo jogo':''),amt:a})});
+  open.forEach(x=>{const a=r2c(x.r.due-(+x.r.debt||0));if(a>0.004)lines.push({label:gLabel(x.g)+(x.g.status!=='closed'?' · próximo jogo':''),amt:a,gid:x.g.id})});
   return{total:r2c(lines.reduce((s,l)=>s+l.amt,0)),lines};
 }
 function waNum(v){let d=String(v||'').replace(/[^0-9]/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===9&&/^[239]/.test(d))d='351'+d;return d.length>=11?d:''}
@@ -832,7 +835,7 @@ $('#lists').addEventListener('click',e=>{
 function renderQuick(){
   const box=$('#payQuick'),g=curGame(),pid=S.payFor;
   if(!pid||!g){box.innerHTML='';return}
-  const bal=(BAL[pid]??0),due=Math.max(0,Math.round((g.pp-bal)*100)/100);
+  const bal=(BAL[pid]??0),rq=S.rsvp.find(x=>x.id===g.id+'__'+pid),due=rq&&rq.due!==undefined?Math.max(0,rq.due):Math.max(0,Math.round((g.pp-bal)*100)/100);
   const pr=proj(bal,g.pp);
   box.innerHTML=`<div class="quick"><h3 style="font-size:24px">Pagamento de ${esc(pname(pid))}</h3>
   <p class="muted" style="margin:0">Jogo: ${esc(eur(g.pp))} · Saldo atual: ${bal<0?'deve '+esc(eur(-bal)):bal>0?'crédito '+esc(eur(bal)):'0,00 €'} · ${esc(pr.txt)}</p>
@@ -947,9 +950,18 @@ $('#pTable').addEventListener('click',e=>{
   if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar?';return}
   admin('deletePlayer',{id:b.dataset.del},'Jogador apagado.')});
 
-$('#fPay').addEventListener('submit',async e=>{e.preventDefault();const d={playerId:$('#payP').value,amount:+$('#payA').value||0,date:$('#payD').value||today(),method:$('#payM').value,note:$('#payN').value.trim()};
+function fillPayGames(){const pid=$('#payP').value,sel=$('#payG');if(!sel)return;const keep=sel.value;
+  let o='<option value="">Não associar (fica no saldo)</option>';
+  if(pid){const d=debtInfo(pid),seen={};
+    d.lines.filter(l=>l.gid).forEach(l=>{seen[l.gid]=1;o+=`<option value="${esc(l.gid)}" data-amt="${l.amt}">${esc(l.label)} — falta ${esc(eur(l.amt))}</option>`});
+    openGames().forEach(g=>{if(seen[g.id])return;const r=S.rsvp.find(x=>x.id===g.id+'__'+pid);if(r&&r.status==='yes')o+=`<option value="${esc(g.id)}">${esc(gLabel(g))} · próximo jogo</option>`});}
+  sel.innerHTML=o;if([...sel.options].some(x=>x.value===keep))sel.value=keep;}
+$('#payP').addEventListener('change',fillPayGames);
+$('#payG').addEventListener('change',()=>{const op=$('#payG').selectedOptions[0];if(op&&op.dataset.amt&&!$('#payA').value)$('#payA').value=op.dataset.amt});
+$('#fPay').addEventListener('submit',async e=>{e.preventDefault();const gid=$('#payG').value,gg=gid&&S.games.find(x=>x.id===gid);
+  const d={playerId:$('#payP').value,amount:+$('#payA').value||0,date:$('#payD').value||today(),method:$('#payM').value,note:$('#payN').value.trim()||(gg?'Jogo '+sdate(gg.date):''),gameId:gid||''};
   if(!d.playerId||!d.amount)return;
-  if(await admin('addPayment',d,'Pagamento de '+eur(d.amount)+' registado.')){$('#payA').value='';$('#payN').value=''}});
+  if(await admin('addPayment',d,'Pagamento de '+eur(d.amount)+' registado.')){$('#payA').value='';$('#payN').value='';fillPayGames()}});
 $('#payTable').addEventListener('click',async e=>{
   const ed=e.target.closest('button[data-edit]');if(ed){S.editPay=ed.dataset.edit;renderPays();$('#eA').focus();return}
   if(e.target.closest('button[data-cancel]')){S.editPay=null;renderPays();return}
@@ -962,7 +974,7 @@ $('#payTable').addEventListener('click',async e=>{
   admin('deletePayment',{id:b.dataset.del},'Pagamento apagado.')});
 $('#bTable').addEventListener('click',e=>{const sb=e.target.closest('button[data-see]');if(sb){S.payF=sb.dataset.see;S.editPay=null;$('#tabs button[data-t=pagamentos]').click();renderAdmin();return}
   const b=e.target.closest('button[data-pay]');if(!b)return;
-  $('#payP').value=b.dataset.pay;$('#payA').value=b.dataset.v||'';$('#payD').value=today();
+  $('#payP').value=b.dataset.pay;fillPayGames();$('#payA').value=b.dataset.v||'';$('#payD').value=today();
   $('#tabs button[data-t=pagamentos]').click();$('#payA').focus()});
 $('#copyDebt').addEventListener('click',()=>{const d=balances().filter(o=>o.bal<0).sort((a,b)=>a.bal-b.bal);
   if(!d.length){msg('Ninguém deve nada.');return}
@@ -1044,7 +1056,7 @@ function renderAdmin(){
   if(!typing)$('#pTable').innerHTML=`<thead><tr><th>Nome</th><th>Telemóvel</th><th>Conta</th><th>Ativo</th><th>Ações</th></tr></thead><tbody>`+
     (ps.length?pOrd.map(pRow).join(''):'<tr><td colspan="5" class="muted">Adiciona os jogadores do grupo acima.</td></tr>')+'</tbody>';
   renderPlaces();
-  const pv=$('#payP').value;$('#payP').innerHTML='<option value="">Escolhe…</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#payP').value=pv;
+  const pv=$('#payP').value;$('#payP').innerHTML='<option value="">Escolhe…</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#payP').value=pv;fillPayGames();
   if(!$('#payD').value)$('#payD').value=today();
   const fv=$('#payF').value;$('#payF').innerHTML='<option value="">Todos os jogadores</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#payF').value=S.payF||fv||'';
   if(!S.editPay)renderPays();
