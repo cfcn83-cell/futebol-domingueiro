@@ -544,6 +544,10 @@ function copyText(g,L){
   lines.push('',`📋 Confirmados (${L.inn.length}${L.max?'/'+L.max:''}):`);
   const amt=r=>{const v=r.due!==undefined?Math.max(0,r.due-(+r.debt||0)):(+g.pp||0);return v>0.004?' -'+v.toFixed(2).replace('.',',')+'€':''};
   L.inn.forEach((r,i)=>lines.push(`${i+1}. ${rname(r)} ${r.paid?'✅':(r.pending?'🟡':'🔴')+amt(r)}`));
+  if(c.link){let u=c.link;const qs=[];
+    if(/netlify\.app/.test(u)){if(openGames().length>1)qs.push('j='+encodeURIComponent(g.id));qs.push('v='+Date.now().toString(36))}
+    if(qs.length)u+=(u.includes('?')?'&':'?')+qs.join('&');
+    lines.push('','Consulta a lista, saldos e pagamentos:',u)}
   return lines.join('\n');
 }
 function shareText(g,L,withList){
