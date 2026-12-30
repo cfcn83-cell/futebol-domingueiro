@@ -219,6 +219,7 @@ button.pay{cursor:pointer}button.pay:hover{transform:scale(1.1)}
 .sheet details summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
 .jp-bibs{display:flex;gap:6px;margin-bottom:6px}.jp-bibs span{width:22px;height:28px;border-radius:5px 5px 4px 4px}
 .jp-list{margin:4px 0 6px;padding-left:20px;display:grid;gap:4px}.jp-foot{display:flex;justify-content:space-between;gap:10px}#jpLater{opacity:.75}
+.credit-box{border:2px solid var(--good);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--good) 10%,transparent)}
 .pl-new td{background:color-mix(in srgb,var(--pitch) 6%,transparent)}
 </style>
 <section class="admin band" id="admin" hidden><div class="wrap">
@@ -619,14 +620,15 @@ function renderPublic(){
   const mine=S.rsvp.find(r=>r.id===g.id+'__'+S.me);
   $$('#rsBtns button').forEach(b=>{b.classList.toggle('sel',!!mine&&mine.status===b.dataset.s);b.disabled=g.status==='closed'});
   let mt='';
+  if(S.owner&&g.status!=='closed'&&!(+g.pp))mt='⚠ Este jogo não tem preço (aluguer a 0 €): ninguém aparece como pago. Edita o jogo e põe o aluguer. '+mt;
   if(mine&&mine.status==='yes'){const pos=L.wait.findIndex(r=>r.id===mine.id);mt=pos>=0?`Estás em ${pos+1}.º lugar nos suplentes.`:'Estás confirmado.'}
   let bal=S.myBal;
   if(S.owner&&S.me&&!S.me.startsWith('g-')){const b=balances().find(o=>o.p.id===S.me);bal=b?b.bal:null}
   if(bal!==null&&S.me&&!S.me.startsWith('g-'))mt+=(mt?' ':'')+`O teu saldo: ${bal<0?'deves '+eur(-bal):bal>0?'crédito de '+eur(bal):'em dia'}.`;
   if(mine&&mine.status==='yes'&&g.status!=='closed'&&+g.pp&&!S.me.startsWith('g-')&&mine.due!==undefined){
     const others=openGames().filter(x=>x.id!==g.id&&S.rsvp.some(r=>r.id===x.id+'__'+S.me&&r.status==='yes')).length;
-    if(mine.due<=0.004)mt+=' Este jogo está pago.'+(S.myFree>0?' Ficas com '+eur(S.myFree)+' de crédito.':'');
-    else mt+=' A pagar neste jogo: '+eur(mine.due)+(mine.debt>0?' ('+eur(mine.due-mine.debt)+' do jogo + '+eur(mine.debt)+' em dívida)':'')+'.'+(bal>0&&others?' O teu crédito já está a pagar '+(others>1?'os outros jogos':'o outro jogo')+' em que confirmaste.':'');
+    if(mine.due<=0.004)mt+=' Este jogo está pago'+(mine.credit?' (com '+eur(mine.credit)+' do teu crédito)':'')+'.'+(S.myFree>0?' Ainda tens '+eur(S.myFree)+' de crédito.':'');
+    else mt+=' A pagar neste jogo: '+eur(mine.due)+(mine.debt>0?' ('+eur(mine.due-mine.debt)+' do jogo + '+eur(mine.debt)+' em dívida)':'')+'.'+(mine.credit?' Já usaste '+eur(mine.credit)+' do teu crédito.':'')+(S.myFree>0.004?' Tens '+eur(S.myFree)+' de crédito: carrega em Pagar para o usar neste jogo.':'');
   }
   $('#mine').textContent=mt;
   $('#note').textContent='';
@@ -681,6 +683,10 @@ function renderPay(){
   let h='';
   if(D)h+=D.total>0.004?`<p class="pnote">Olá ${esc(String(pname(PAY.payer)).split(' ')[0])}! Tens <b>${esc(eur(D.total))}</b> em dívida:</p><div class="hist">${D.lines.map(l=>`<div><span>${esc(l.label)}</span><span>${esc(eur(l.amt))}</span></div>`).join('')}</div>`:`<p class="pnote">Olá ${esc(String(pname(PAY.payer)).split(' ')[0])}! Não tens nada em dívida. Se quiseres carregar saldo, escreve abaixo o valor.</p>`;
   if(PAY.ctx==='rsvp')h+=`<p class="pnote">Estás confirmado para ${esc(fdate(g.date))}${g.time?' às '+esc(g.time):''}. Podes pagar já ou mais tarde.</p>`;
+  {const rc=!D&&PAY.payer&&S.rsvp.find(x=>x.id===g.id+'__'+PAY.payer);
+   if(rc&&rc.status==='yes'&&rc.free>0.004&&rc.due-(+rc.debt||0)>0.004){const use=Math.min(rc.free,rc.due-(+rc.debt||0));
+     h+=`<div class="credit-box"><p style="margin:0 0 8px"><b>${PAY.payer===S.me?'Tens':esc(pname(PAY.payer))+' tem'} ${esc(eur(rc.free))} de crédito.</b> ${use>=rc.due-(+rc.debt||0)-0.004?'Chega para pagar este jogo.':'Paga '+esc(eur(use))+' deste jogo; o resto paga-se à parte.'}</p><button type="button" class="pri" data-p="credit">Usar o crédito neste jogo</button></div>`}
+   else if(rc&&rc.credit)h+=`<p class="pnote">Crédito usado neste jogo: ${esc(eur(rc.credit))}.</p>`}
   h+=`<label class="f">Quem está a pagar?<select id="pyPayer"><option value="">Escolhe o teu nome</option>${opt(PAY.payer,[])}</select></label>`;
   if(PAY.payer){
     if(!D)h+=`<div><p class="pnote" style="margin-bottom:6px">A pagar por:</p>`+items.map((x,i)=>`<div class="prow"><select data-row="${i}" aria-label="Jogador">${opt(x.id,PAY.ids)}</select><b>${x.amt?esc(eur(x.amt)):'já pago'}</b>${PAY.ids.length>1?`<button class="x" type="button" data-rm="${i}" aria-label="Remover">×</button>`:'<span></span>'}</div>`).join('')+`</div>`;
@@ -728,6 +734,8 @@ $('#payBody').addEventListener('click',async e=>{
   const a=b.dataset.p,g=payGame(),D=PAY.ctx==='debt'?debtInfo(PAY.payer):null;
   if(a==='close'){closePay();return}
   if(a==='add'){const n=confirmedRows(g).map(r=>r.playerId).find(id=>!PAY.ids.includes(id));if(n){PAY.custom=null;PAY.ids.push(n);renderPay()}return}
+  if(a==='credit'){const ok=await act('useCredit',[g.id,PAY.payer,false,S.pin,S.me],'Crédito usado neste jogo.');
+    if(ok){const rc=S.rsvp.find(x=>x.id===g.id+'__'+PAY.payer);if(rc&&rc.due<=0.004)PAY.done=PAY.payer===S.me?'Jogo pago com o teu crédito. Estás confirmado!':'Jogo pago com o crédito de '+pname(PAY.payer)+'.';renderPay()}return}
   if(a==='later'&&D){PAY.done='Combinado. Não te esqueças de acertar o valor em dívida.';renderPay();return}
   if(a==='later'){PAY.done=`Combinado. Lembra-te: o pagamento deve ser feito até às 17h de ${eveTxt(g)}, véspera do jogo. Se não for feito até lá, o teu lugar passa para o primeiro suplente.`;renderPay();return}
   if(a==='paid'){const m=$('#pyMethod')?.value||'';
@@ -841,11 +849,14 @@ function renderQuick(){
   const bal=(BAL[pid]??0),rq=S.rsvp.find(x=>x.id===g.id+'__'+pid),due=rq&&rq.due!==undefined?Math.max(0,rq.due):Math.max(0,Math.round((g.pp-bal)*100)/100);
   const pr=proj(bal,g.pp);
   box.innerHTML=`<div class="quick"><h3 style="font-size:24px">Pagamento de ${esc(pname(pid))}</h3>
-  <p class="muted" style="margin:0">Jogo: ${esc(eur(g.pp))} · Saldo atual: ${bal<0?'deve '+esc(eur(-bal)):bal>0?'crédito '+esc(eur(bal)):'0,00 €'} · ${esc(pr.txt)}</p>
+  <p class="muted" style="margin:0">Jogo: ${esc(eur(g.pp))} · Saldo atual: ${bal<0?'deve '+esc(eur(-bal)):bal>0?'crédito '+esc(eur(bal)):'0,00 €'} · A pagar: ${esc(eur(due))}${rq&&rq.credit?' (já usou '+esc(eur(rq.credit))+' de crédito)':''}</p>
+  ${rq&&rq.free>0.004&&due>0.004?`<div class="credit-box"><p style="margin:0 0 8px">Tem <b>${esc(eur(rq.free))}</b> de crédito disponível. ${rq.free>=due-0.004?'Chega para pagar este jogo.':'Cobre '+esc(eur(rq.free))+' deste jogo.'}</p><button type="button" class="pri" id="qC">Marcar como pago com o crédito</button></div>`:''}
   <div class="row"><label>Valor entregue (€)<input type="number" id="qA" step="0.01" inputmode="decimal" value="${esc(due||g.pp)}"></label>
   <label>Método<select id="qM"><option>MB Way</option><option>Dinheiro</option><option>Transferência</option><option>Outro</option></select></label></div>
   <div class="row"><button class="pri" id="qGo">Marcar como pago</button><button id="qX" type="button">Cancelar</button></div></div>`;
   $('#qX').onclick=()=>{S.payFor=null;renderQuick()};
+  if($('#qC'))$('#qC').onclick=async()=>{const r=S.rsvp.find(x=>x.id===g.id+'__'+pid),useAmt=Math.min(r.free,due);
+    if(await act('useCredit',[g.id,pid,false,S.pin,S.me],`${pname(pid)}: ${eur(useAmt)} do crédito usados neste jogo.`)){S.payFor=null;renderQuick()}};
   $('#qGo').onclick=async()=>{const a=+$('#qA').value||0;if(!a){msg('Indica o valor entregue.');return}
     if(await admin('addPayment',{playerId:pid,amount:a,method:$('#qM').value,date:today(),gameId:g.id,note:'Jogo '+sdate(g.date)},`${pname(pid)}: ${eur(a)} registado.`)){S.payFor=null;renderQuick()}};
   $('#qA').focus();box.scrollIntoView({behavior:'smooth',block:'nearest'});
